@@ -219,5 +219,17 @@
   "import.done": "Import abgeschlossen. Übernommene Einträge: {count}.",
   "import.nothing": "Nichts zu übernehmen: Alles aus dem Backup ist schon vorhanden oder neuer.",
   "sync.error.daily": "Das Tageslimit des Sync-Servers ist erreicht. Deine Daten bleiben auf diesem Gerät und werden ab morgen wieder gesendet.",
-  "settings.version": "Version {version}"
+  "settings.version": "Version {version}",
+  "color.indigo": "Indigo",
+  "color.navy": "Marine",
+  "color.sky": "Himmelblau",
+  "color.forest": "Tannengrün",
+  "color.gold": "Bronze",
+  "color.rust": "Rost",
+  "color.maroon": "Weinrot",
+  "color.plum": "Pflaume",
+  "color.mauve": "Altrosa",
+  "color.stone": "Stein",
+  "form.moreColors": "Mehr Farben",
+  "form.fewerColors": "Weniger Farben"
 }

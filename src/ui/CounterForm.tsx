@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import * as repo from '../db/repo'
-import { PALETTE } from '../domain/palette'
+import { MORE_COLORS, PALETTE } from '../domain/palette'
 import type { Category, Counter, GoalPeriod } from '../domain/types'
 import { useI18n } from '../i18n'
 import { Icon } from './components'
@@ -18,6 +18,10 @@ export function CounterForm({ counter, categories }: { counter?: Counter; catego
   const [goalPeriod, setGoalPeriod] = useState<GoalPeriod | ''>(counter?.goal?.period ?? '')
   const [target, setTarget] = useState(String(counter?.goal?.target ?? 5))
   const [saving, setSaving] = useState(false)
+  const [more, setMore] = useState(false)
+  // a chosen colour of the second set must stay visible
+  const extraChosen = MORE_COLORS.some((p) => p.value === color)
+  const showMore = more || extraChosen
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -57,7 +61,7 @@ export function CounterForm({ counter, categories }: { counter?: Counter; catego
         <fieldset>
           <legend>{t('form.color')}</legend>
           <div className="swatches">
-            {PALETTE.map((p) => (
+            {[...PALETTE, ...(showMore ? MORE_COLORS : [])].map((p) => (
               <label key={p.value} style={{ background: p.value }}>
                 <input
                   type="radio"
@@ -69,6 +73,11 @@ export function CounterForm({ counter, categories }: { counter?: Counter; catego
               </label>
             ))}
           </div>
+          {!extraChosen && (
+            <button type="button" className="button" aria-expanded={more} onClick={() => setMore(!more)}>
+              {more ? t('form.fewerColors') : t('form.moreColors')}
+            </button>
+          )}
         </fieldset>
 
         <label>

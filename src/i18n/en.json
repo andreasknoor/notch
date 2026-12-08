@@ -219,5 +219,17 @@
   "import.done": "Import finished. Records taken over: {count}.",
   "import.nothing": "Nothing to take over: everything in the backup is already here or newer.",
   "sync.error.daily": "The sync server has reached its daily limit. Your data stays on this device and is sent again from tomorrow.",
-  "settings.version": "Version {version}"
+  "settings.version": "Version {version}",
+  "color.indigo": "Indigo",
+  "color.navy": "Navy",
+  "color.sky": "Sky blue",
+  "color.forest": "Forest green",
+  "color.gold": "Bronze",
+  "color.rust": "Rust",
+  "color.maroon": "Maroon",
+  "color.plum": "Plum",
+  "color.mauve": "Mauve",
+  "color.stone": "Stone",
+  "form.moreColors": "More colours",
+  "form.fewerColors": "Fewer colours"
 }

@@ -77,3 +77,18 @@ test('shows the version in the settings', async ({ page }) => {
   await open(page, '/#/settings')
   await expect(page.getByText(`Version ${version.split('.').slice(0, 2).join('.')}`, { exact: true })).toBeVisible()
 })
+
+test('offers a second set of colours and keeps the chosen one visible', async ({ page }) => {
+  await open(page, '/#/new')
+  const swatches = page.locator('.swatches input')
+  await expect(swatches).toHaveCount(10)
+  await page.getByRole('button', { name: 'More colours' }).click()
+  await expect(swatches).toHaveCount(20)
+  await expectAccessible(page)
+  await page.getByRole('radio', { name: 'Plum' }).check()
+  await page.getByLabel('Name', { exact: true }).fill('Plum counter')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('button', { name: 'Details for Plum counter' }).click()
+  await page.getByRole('button', { name: 'Edit' }).click()
+  await expect(page.getByRole('radio', { name: 'Plum' })).toBeChecked()
+})

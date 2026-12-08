@@ -11,3 +11,17 @@ export const PALETTE = [
   { value: '#7C3AED', key: 'violet' },
   { value: '#475569', key: 'slate' },
 ] as const
+
+/** The second set, behind "more colours" in the counter form. */
+export const MORE_COLORS = [
+  { value: '#4338CA', key: 'indigo' },
+  { value: '#1E3A8A', key: 'navy' },
+  { value: '#0369A1', key: 'sky' },
+  { value: '#14532D', key: 'forest' },
+  { value: '#854D0E', key: 'gold' },
+  { value: '#C2410C', key: 'rust' },
+  { value: '#7F1D1D', key: 'maroon' },
+  { value: '#86198F', key: 'plum' },
+  { value: '#9D4D6C', key: 'mauve' },
+  { value: '#57534E', key: 'stone' },
+] as const

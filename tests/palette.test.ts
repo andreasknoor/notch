@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { PALETTE } from '../src/domain/palette'
+import { MORE_COLORS, PALETTE } from '../src/domain/palette'
+
+const ALL = [...PALETTE, ...MORE_COLORS]
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
 const luminance = (c: number[]) => {
@@ -12,7 +14,11 @@ const contrast = (a: number[], b: number[]) => {
 }
 
 describe('counter palette', () => {
-  it.each(PALETTE.map((p) => p.value))('%s passes WCAG AA with white text', (hex) => {
+  it('offers no colour twice', () => {
+    expect(new Set(ALL.map((p) => p.value)).size).toBe(ALL.length)
+  })
+
+  it.each(ALL.map((p) => p.value))('%s passes WCAG AA with white text', (hex) => {
     const white = [255, 255, 255]
     expect(contrast(rgb(hex), white)).toBeGreaterThanOrEqual(4.5)
     // darkened surfaces on the coloured background (buttons, history card)
