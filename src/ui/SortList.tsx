@@ -17,7 +17,7 @@ const EDGE = 90
 export function SortList({ counters }: { counters: Counter[] }) {
   const { t } = useI18n()
   const list = useRef<HTMLUListElement>(null)
-  /** order while dragging, and until the stored one has caught up */
+  /** the new order while dragging, and until the stored one has caught up */
   const [draft, setDraft] = useState<string[]>()
   const [dragged, setDragged] = useState<string>()
   const stop = useRef<() => void>(undefined)
@@ -28,11 +28,18 @@ export function SortList({ counters }: { counters: Counter[] }) {
   useEffect(() => () => stop.current?.(), [])
 
   const shown = draft ? draft.flatMap((id) => counters.find((c) => c.id === id) ?? []) : counters
+  // the next move starts from what is on screen, which may be ahead of what is stored
+  const current = shown.map((c) => c.id)
+
+  const save = (order: string[]) => {
+    setDraft(order)
+    void repo.reorderCounters(order)
+  }
 
   function start(event: ReactPointerEvent, id: string) {
     if (event.button !== 0) return
     event.preventDefault()
-    let order = stored
+    let order = current
     setDragged(id)
 
     const move = (e: PointerEvent) => {
@@ -51,8 +58,8 @@ export function SortList({ counters }: { counters: Counter[] }) {
     const end = (e: PointerEvent) => {
       stop.current?.()
       setDragged(undefined)
-      if (e.type === 'pointerup' && order.join() !== storedKey) void repo.reorderCounters(order)
-      else setDraft(undefined)
+      if (e.type !== 'pointerup') setDraft(draft)
+      else if (order !== current) save(order)
     }
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', end)
@@ -77,7 +84,7 @@ export function SortList({ counters }: { counters: Counter[] }) {
             className="sort-button"
             disabled={index === 0}
             aria-label={t('list.moveUp', { name: counter.name })}
-            onClick={() => void repo.reorderCounters(moved(stored, index, index - 1))}
+            onClick={() => save(moved(current, index, index - 1))}
           >
             <Icon name="up" />
           </button>
@@ -86,7 +93,7 @@ export function SortList({ counters }: { counters: Counter[] }) {
             className="sort-button"
             disabled={index === shown.length - 1}
             aria-label={t('list.moveDown', { name: counter.name })}
-            onClick={() => void repo.reorderCounters(moved(stored, index, index + 1))}
+            onClick={() => save(moved(current, index, index + 1))}
           >
             <Icon name="down" />
           </button>

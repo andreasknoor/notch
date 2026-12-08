@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notch admin</title>
+<style>
+  :root { color-scheme: light dark; --line: color-mix(in srgb, CanvasText 18%, Canvas); }
+  body { margin: 0; padding: 24px; font: 15px/1.4 system-ui, sans-serif; }
+  h1 { margin: 0 0 12px; font-size: 24px; }
+  .target { display: inline-block; padding: 6px 12px; border-radius: 8px; font-weight: 700; color: #fff; background: #475569; }
+  .target[data-target="production"] { background: #BE123C; }
+  button { min-height: 44px; padding: 0 16px; font: inherit; font-weight: 600; border-radius: 10px; border: 1px solid var(--line); background: Canvas; color: CanvasText; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  button.danger { color: #fff; background: #BE123C; border-color: #BE123C; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+  th, td { padding: 8px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td.number, th.number { text-align: right; font-variant-numeric: tabular-nums; }
+  code { font-size: 14px; }
+  .actions { display: flex; gap: 8px; justify-content: flex-end; }
+</style>
+</head>
+<body>
+<h1>Notch sync accounts</h1>
+<p><span class="target" data-target="__TARGET__" id="target"></span></p>
+<p id="hint"></p>
+<button type="button" id="load">Load accounts</button>
+<p role="status" id="status"></p>
+<div class="scroll">
+  <table hidden>
+    <thead>
+      <tr>
+        <th>Account ID</th><th>Status</th><th>Created</th><th>Last used</th><th class="number">Writing devices</th>
+        <th class="number">Counters</th><th class="number">Counts</th><th class="number">Size</th><th></th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</div>
+<script>
+const production = '__TARGET__' === 'production'
+document.getElementById('target').textContent = production ? 'PRODUCTION DATA' : 'Local test data'
+document.getElementById('hint').textContent = production
+  ? 'Loading and deleting wake Neon, so nothing is loaded by itself. Blocking and unblocking do not.'
+  : 'Accounts of this dev server. For the real accounts, start the admin app with: npm run admin'
+
+const load = document.getElementById('load')
+const status = document.getElementById('status')
+const table = document.querySelector('table')
+const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+let accounts = []
+
+async function call(path, init = {}) {
+  const response = await fetch('/admin/api/' + path, { ...init, headers: { 'x-notch-admin': '1' } })
+  const body = await response.json()
+  if (!response.ok) throw new Error(body.error)
+  return body
+}
+
+function summary() {
+  const monthAgo = Date.now() - 30 * 86400000
+  const active = accounts.filter((a) => a.lastSeenAt && Date.parse(a.lastSeenAt) > monthAgo).length
+  const blocked = accounts.filter((a) => a.blocked).length
+  return `Accounts: ${accounts.filter((a) => a.exists).length} · used in the last 30 days: ${active} · blocked: ${blocked}`
+}
+
+function cell(row, text, className) {
+  const td = row.insertCell()
+  td.textContent = text
+  if (className) td.className = className
+  return td
+}
+
+function button(text, onClick, className) {
+  const b = document.createElement('button')
+  b.type = 'button'
+  b.textContent = text
+  if (className) b.className = className
+  b.addEventListener('click', onClick)
+  return b
+}
+
+async function act(account, action) {
+  for (const b of table.querySelectorAll('button')) b.disabled = true
+  try {
+    await call('action', { method: 'POST', body: JSON.stringify({ id: account.id, action }) })
+    // update what is shown instead of asking the database again
+    if (action === 'delete') {
+      if (account.blocked) Object.assign(account, { exists: false, createdAt: null, lastSeenAt: null, devices: 0, counters: 0, events: 0, bytes: 0 })
+      else accounts = accounts.filter((a) => a !== account)
+    } else {
+      account.blocked = action === 'block'
+      if (!account.blocked && !account.exists) accounts = accounts.filter((a) => a !== account)
+    }
+    render()
+  } catch (error) {
+    render()
+    status.textContent = 'Failed: ' + error.message
+  }
+}
+
+function render() {
+  const body = table.tBodies[0]
+  body.replaceChildren()
+  for (const a of accounts) {
+    const row = body.insertRow()
+    const id = document.createElement('code')
+    id.textContent = a.id.slice(0, 8)
+    id.title = a.id
+    row.insertCell().append(id)
+    cell(row, a.blocked ? (a.exists ? 'Blocked' : 'Blocked, no data') : 'Active')
+    cell(row, a.createdAt ? date.format(new Date(a.createdAt)) : '–')
+    cell(row, a.lastSeenAt ? date.format(new Date(a.lastSeenAt)) : '–')
+    cell(row, a.devices, 'number')
+    cell(row, a.counters, 'number')
+    cell(row, a.events, 'number')
+    cell(row, (a.bytes / 1024).toFixed(1) + ' kB', 'number')
+
+    const actions = document.createElement('div')
+    actions.className = 'actions'
+    actions.append(button(a.blocked ? 'Unblock' : 'Block', () => act(a, a.blocked ? 'unblock' : 'block')))
+    if (a.exists) {
+      // a second click on a different button confirms; no browser dialog
+      const remove = button('Delete…', () => {
+        remove.replaceWith(
+          button('Delete data for good', () => act(a, 'delete'), 'danger'),
+          button('Cancel', render),
+        )
+      })
+      actions.append(remove)
+    }
+    row.insertCell().append(actions)
+  }
+  table.hidden = accounts.length === 0
+  status.textContent = summary()
+}
+
+load.addEventListener('click', async () => {
+  load.disabled = true
+  status.textContent = 'Loading…'
+  try {
+    accounts = await call('accounts')
+    render()
+    load.textContent = 'Reload'
+  } catch (error) {
+    status.textContent = 'Failed: ' + error.message
+  } finally {
+    load.disabled = false
+  }
+})
+if (!production) load.click()
+</script>
+</body>
+</html>

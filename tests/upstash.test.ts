@@ -33,11 +33,17 @@ function execute([name, key, ...args]: string[]): unknown {
     case 'ZSCORE':
       return map(key!).has(args[0]!) ? String(map(key!).get(args[0]!)) : null
     case 'ZADD': {
-      // only the form ZADD key GT score member
-      const [, score, member] = args
-      map(key!).set(member!, Math.max(Number(score), map(key!).get(member!) ?? 0))
+      const flag = args.length === 3 ? args[0] : undefined
+      const [score, member] = args.slice(-2) as [string, string]
+      const current = map(key!).get(member)
+      if (flag === 'XX' && current === undefined) return 0
+      map(key!).set(member, flag === 'GT' ? Math.max(Number(score), current ?? 0) : Number(score))
       return 1
     }
+    case 'SMEMBERS':
+      return [...set(key!)]
+    case 'ZRANGE':
+      return [...map(key!)].flatMap(([member, score]) => [member, String(score)])
     case 'ZREM':
       return Number(map(key!).delete(args[0]!))
     case 'HMGET':
@@ -62,14 +68,27 @@ describe('upstash store', () => {
   const store = upstashStore('https://redis.invalid', 'token')
 
   it('knows an account after it was finished, until it is removed', async () => {
-    expect(await store.begin('a', 1)).toEqual({ requests: 1, known: false, seq: null, rows: { counters: 0, events: 0 } })
-    await store.finish('a', 7, { counters: 1, events: 2 })
-    await store.finish('a', 3, { counters: 0, events: 0 })
-    expect(await store.begin('a', 1)).toEqual({ requests: 2, known: true, seq: 7, rows: { counters: 1, events: 2 } })
+    expect(await store.begin('a', 1)).toEqual({ requests: 1, blocked: false, known: false, seq: null, rows: { counters: 0, events: 0 } })
+    await store.finish('a', 7, { counters: 1, events: 2 }, 1)
+    await store.finish('a', 3, { counters: 0, events: 0 }, 1)
+    expect(await store.begin('a', 1)).toEqual({ requests: 2, blocked: false, known: true, seq: 7, rows: { counters: 1, events: 2 } })
     await store.forgetSeq('a')
     expect(await store.begin('a', 1)).toMatchObject({ known: true, seq: null })
     await store.remove('a')
     expect(await store.begin('a', 1)).toMatchObject({ known: false })
+  })
+
+  it('keeps blocks and the last request of known accounts only', async () => {
+    await store.begin('stranger', 5)
+    await store.finish('b', null, { counters: 0, events: 0 }, 5)
+    await store.begin('b', 9)
+    await store.block('b')
+    expect(await store.begin('b', 9)).toMatchObject({ blocked: true })
+    expect(await store.overview()).toEqual({ blocked: ['b'], seen: new Map([['b', 9]]) })
+    await store.remove('b')
+    expect((await store.overview()).blocked).toEqual(['b'])
+    await store.unblock('b')
+    expect(await store.overview()).toEqual({ blocked: [], seen: new Map() })
   })
 
   it('counts unknown keys and hands out database windows up to the limit', async () => {

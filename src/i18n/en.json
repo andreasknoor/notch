@@ -231,5 +231,7 @@
   "color.mauve": "Mauve",
   "color.stone": "Stone",
   "form.moreColors": "More colours",
-  "form.fewerColors": "Fewer colours"
+  "form.fewerColors": "Fewer colours",
+  "sync.accountId": "Account ID: {id}",
+  "sync.error.blocked": "Sync has been blocked for this account. Your data stays on this device."
 }

@@ -108,6 +108,7 @@ When connecting, the app asks whether the local data of the new device should be
 - `POST /api/sync` with header `Authorization: Bearer <key>` and body `{ cursor, changes[] }`. The response is `{ cursor, changes[] }`, i.e. all changes of other devices since the cursor.
 - Merge per record with "last write wins" using a hybrid logical clock (`updatedAt`). Events are practically only appended, so real conflicts almost never occur. Deletions are kept as deletion markers.
 - Limits per account so that the free tier is enough: e.g. at most 200 counters, 200,000 events and 60 requests per minute.
+- Administration (8 Dec 2026): the operator can list, block, unblock and delete accounts with a local admin app that runs in the dev server only. A blocked key gets `403` without waking Neon. The app shows each user a short account ID (start of the key hash).
 - Protection against outside abuse (8 Dec 2026): at most 60 requests per minute and IP (held in memory only, nothing is stored), at most 20 keys unknown to the server per day in total, and Neon is used in at most 40 five-minute windows per day at all. Beyond that the API answers `429` and the data stays local.
 
 ## 5. Technology

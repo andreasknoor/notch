@@ -231,5 +231,7 @@
   "color.mauve": "Altrosa",
   "color.stone": "Stein",
   "form.moreColors": "Mehr Farben",
-  "form.fewerColors": "Weniger Farben"
+  "form.fewerColors": "Weniger Farben",
+  "sync.accountId": "Konto-ID: {id}",
+  "sync.error.blocked": "Der Sync für dieses Konto wurde gesperrt. Deine Daten bleiben auf diesem Gerät."
 }

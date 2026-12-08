@@ -2,10 +2,12 @@
 
 **Count what matters.**
 
-A free, ad-free progressive web app for counting work things, such as customer interviews, onboarding calls or
-positive moments, and for turning those numbers into insights and reports.
+Notch counts the things at work that are easy to forget: customer interviews, onboarding calls, positive moments,
+or anything else. One tap per occurrence, and later you can see how it adds up.
 
-**Live:** https://notch.andreasknoor.com
+It is free, has no ads, needs no account and works offline.
+
+**Open the app: https://notch.andreasknoor.com**
 
 ![Notch on a desktop screen: the counter list grouped by category, with the detail panel of one counter](docs/screenshots/desktop.png)
 
@@ -16,52 +18,45 @@ positive moments, and for turning those numbers into insights and reports.
 
 The screenshots show sample data.
 
-## Features
+## What you can do
 
-- **One tap counts.** Counters with colours, categories, step sizes and goals; undo, backdating, notes, archive.
-- **Insights:** week, month, quarter, year or a custom range, charts, comparison with the previous period, calendar
-  heatmap and a printable report.
-- **Offline-first:** everything is stored in the browser. No account, no tracking, no ads.
-- **Optional sync** between devices with a sync key (QR code, text or link).
-- **Yours to keep:** CSV export, JSON backup and import.
-- German and English, light and dark mode, installable on the home screen.
+- **Count with one tap.** Give counters a colour, a category, a step size and a daily, weekly or monthly goal.
+- **Fix and add things later.** Undo, subtract, backdate and add notes.
+- **See the trend.** Week, month, quarter, year or your own range, compared with the period before.
+- **Print a report** for a month or a quarter, or save it as a PDF.
+- **Take your data with you** as CSV, or as a backup file that Notch can import again.
 
-## Development
+Available in English and German, in light and dark mode.
 
-```sh
-npm install
-npm run dev       # dev server, including a local sync API (embedded Postgres in .dev-db/)
-npm test          # unit tests (Vitest)
-npm run e2e       # browser tests (Playwright); once before: npx playwright install chromium webkit
-npm run build     # type check and production build into dist/
-npm run preview   # view the build locally, including the service worker
-```
+## Install it
 
-The dev server offers a button that loads sample data. To try sync locally, open the app in two browser profiles
-(or a private window). Development and tests never contact the cloud databases.
+Notch runs in the browser. Installed, it behaves like any other app:
 
-Stack: Vite, React, TypeScript, Dexie (IndexedDB), vite-plugin-pwa, Vercel Functions, Neon, Upstash Redis.
+- **iPhone and iPad:** open the address in Safari, tap *Share*, then *Add to Home Screen*.
+- **Chrome and Edge on a computer:** click the install icon in the address bar.
+- **Safari on a Mac:** *File* → *Add to Dock*.
 
-## Documentation
+Install it before you start counting: on an iPhone the installed app keeps its data separately from Safari.
 
-- [Concept and specification](docs/SPEC.md)
-- Plans for the stages: [1](docs/PLAN-stage-1.md), [2](docs/PLAN-stage-2.md), [3](docs/PLAN-stage-3.md),
-  [4](docs/PLAN-stage-4.md)
-- [Design reference](docs/prototype/README.md)
+## Use it on several devices
 
-## Deployment (Vercel Hobby)
+Sync is optional. Turn it on in *Settings* and you get a **sync key**. On your other device, scan the QR code, paste
+the key or open the link.
 
-A push to `main` deploys automatically. To set up from scratch:
+- There is no sign-up: **whoever has the key has your data.** Keep it somewhere safe, such as a password manager.
+- A lost key cannot be recovered. A device that is still connected can show it again.
+- Changes are sent in batches to keep the service free, so another device may lag behind. *Sync now* sends at once.
 
-1. **Neon:** own project, region Frankfurt, compute min = max = 0.25 CU. Put the connection string into
-   `.env.local` (template: `.env.example`), then run `npm run db:setup` once.
-2. **Upstash:** Redis database on the free plan, region Frankfurt; REST URL and token.
-3. **Vercel:** create the project, set the variables from `.env.example` for Production only, deploy.
-   `vercel.json` sets the region `fra1`.
+## Your data
 
-## Checking Neon consumption (target: under 5 CU-h per month)
+- Without sync, your data stays in your browser and is never sent anywhere.
+- With sync, a copy is stored on a server in Frankfurt. It is encrypted in transit, but **not end-to-end
+  encrypted**, so the operator could read it. Do not put confidential details into names or notes.
+- The server does not store your key, only a fingerprint of it, from which the *account ID* in the settings comes.
+- No tracking, no analytics, no ads.
+- You can delete the server data at any time with *End sync*. Accounts that abuse the service may be blocked.
+- Browsers can clear website data, so export a backup now and then.
 
-Neon console → project → **Monitoring / Usage**: "Compute" shows the CU-hours used this month. In the compute
-activity chart every block is one wake-up; on a normal day there should be at most 10. One wake-up costs about
-0.02 CU-h. Clearly higher values point to a violation of section 5a of the specification (the simulation for it is
-`tests/acceptance.test.ts`).
+---
+
+Developers: see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).

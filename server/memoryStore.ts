@@ -8,13 +8,16 @@ export function memoryStore(): ChangeStore {
   const known = new Set<string>()
   const strangers = new Map<number, number>()
   const windows = new Map<number, Set<number>>()
+  const blocked = new Set<string>()
+  const seen = new Map<string, number>()
   return {
     async begin(account, minute) {
       const key = `${account}:${minute}`
       const requests = (hits.get(key) ?? 0) + 1
       hits.set(key, requests)
       const seq = seqs.get(account) ?? null
-      return { requests, known: known.has(account), seq, rows: rows.get(account) ?? { counters: 0, events: 0 } }
+      if (seen.has(account)) seen.set(account, minute)
+      return { requests, blocked: blocked.has(account), known: known.has(account), seq, rows: rows.get(account) ?? { counters: 0, events: 0 } }
     },
     async stranger(day) {
       const count = (strangers.get(day) ?? 0) + 1
@@ -31,8 +34,9 @@ export function memoryStore(): ChangeStore {
     async forgetSeq(account) {
       seqs.delete(account)
     },
-    async finish(account, seq, added) {
+    async finish(account, seq, added, minute) {
       known.add(account)
+      seen.set(account, minute)
       if (seq !== null) seqs.set(account, Math.max(seq, seqs.get(account) ?? 0))
       const current = rows.get(account) ?? { counters: 0, events: 0 }
       rows.set(account, { counters: current.counters + added.counters, events: current.events + added.events })
@@ -41,6 +45,16 @@ export function memoryStore(): ChangeStore {
       known.delete(account)
       seqs.delete(account)
       rows.delete(account)
+      seen.delete(account)
+    },
+    async block(account) {
+      blocked.add(account)
+    },
+    async unblock(account) {
+      blocked.delete(account)
+    },
+    async overview() {
+      return { blocked: [...blocked], seen: new Map(seen) }
     },
   }
 }

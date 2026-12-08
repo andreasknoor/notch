@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
-import { connectLink, parseKey } from '../domain/syncKey'
+import { accountId, connectLink, parseKey } from '../domain/syncKey'
 import { useI18n } from '../i18n'
 import { disconnect, enableSync, renewKey } from '../sync/account'
 import { SyncFailure } from '../sync/api'
@@ -107,6 +107,12 @@ function Connected({ sync, pending, revealKey }: Props & { sync: SyncState }) {
   const gone = sync.error === 'gone'
   const link = connectLink(location.origin, sync.key)
   const keyBox = useRef<HTMLDivElement>(null)
+  const [account, setAccount] = useState('')
+
+  useEffect(() => {
+    // not available on plain http over the network; then there is just no ID
+    void accountId(sync.key).then(setAccount, () => setAccount(''))
+  }, [sync.key])
 
   // asked for by the reminder, which may be clicked while this screen is already open
   useEffect(() => {
@@ -148,6 +154,7 @@ function Connected({ sync, pending, revealKey }: Props & { sync: SyncState }) {
         {sync.error && <p className="error">{t(`sync.error.${sync.error}`)}</p>}
         {message && <p>{message}</p>}
       </div>
+      {account && <p className="muted">{t('sync.accountId', { id: account })}</p>}
 
       {gone ? (
         <button type="button" className="button primary" onClick={() => void perform(() => disconnect(false))}>

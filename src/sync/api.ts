@@ -1,6 +1,6 @@
 import type { SyncRequest, SyncResponse } from '../domain/protocol'
 
-export type SyncErrorCode = 'offline' | 'gone' | 'limit' | 'rate' | 'daily' | 'server'
+export type SyncErrorCode = 'offline' | 'gone' | 'blocked' | 'limit' | 'rate' | 'daily' | 'server'
 
 export class SyncFailure extends Error {
   constructor(readonly code: SyncErrorCode) {
@@ -10,7 +10,7 @@ export class SyncFailure extends Error {
 }
 
 const codeFor = (status: number): SyncErrorCode =>
-  status === 404 ? 'gone' : status === 413 ? 'limit' : status === 429 ? 'rate' : 'server'
+  status === 403 ? 'blocked' : status === 404 ? 'gone' : status === 413 ? 'limit' : status === 429 ? 'rate' : 'server'
 
 async function call(key: string, init: RequestInit): Promise<Response> {
   let response: Response

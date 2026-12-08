@@ -84,14 +84,19 @@ function deduplicate(changes: Change[]): Change[] {
   return [...latest.values()]
 }
 
-async function begin(request: Request, { store, now = Date.now, allowIp }: Services) {
+const minuteOf = ({ now = Date.now }: Services) => Math.floor(now() / 60_000)
+
+async function begin(request: Request, services: Services) {
+  const { store, now = Date.now, allowIp } = services
   // set by Vercel; checked first, because it is the only check that costs nothing
   const ip = request.headers.get('x-real-ip') ?? request.headers.get('x-forwarded-for')?.split(',')[0]
   if (allowIp && ip && !allowIp(ip, now())) return error(429, 'rate')
   const account = accountOf(request)
   if (!account) return error(401, 'key')
-  const state = await store.begin(account, Math.floor(now() / 60_000))
+  const state = await store.begin(account, minuteOf(services))
   if (state.requests > LIMITS.requestsPerMinute) return error(429, 'rate')
+  // blocked by the operator: answered from the change store, the database stays asleep
+  if (state.blocked) return error(403, 'blocked')
   return { account, ...state }
 }
 
@@ -147,7 +152,7 @@ export async function handleSync(request: Request, services: Services): Promise<
   const more = found.length === LIMITS.changesPerRequest
 
   const added = (entity: string) => written.filter((r) => r.entity === entity && r.inserted).length
-  await store.finish(account, more ? null : cursor, { counters: added('counter'), events: added('event') })
+  await store.finish(account, more ? null : cursor, { counters: added('counter'), events: added('event') }, minuteOf(services))
 
   // Do not send back what this very request delivered.
   const sent = new Set(changes.map((c) => `${c.entity}:${c.id}:${c.updatedAt}`))

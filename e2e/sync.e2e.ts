@@ -27,6 +27,7 @@ test('two devices: connect, count, renew the key, end sync', async ({ page, brow
   await page.getByRole('button', { name: 'View key' }).click()
   const key = await page.locator('.key-box .key').innerText()
   expect(key).toMatch(/^N(-[0-9A-HJKMNP-TV-Z]{4}){4}$/)
+  await expect(page.getByText(/^Account ID: [0-9a-f]{8}$/)).toBeVisible()
   await expectAccessible(page)
   await page.getByRole('button', { name: 'Stored' }).click()
 

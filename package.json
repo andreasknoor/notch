@@ -1,10 +1,11 @@
 {
   "name": "notch",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "admin": "NOTCH_ADMIN=production vite --port 5174 --strictPort --bypass-lock --open /admin",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",

@@ -22,3 +22,12 @@ export function parseKey(input: string): string | null {
 }
 
 export const connectLink = (origin: string, key: string) => `${origin}/connect#k=${key}`
+
+/**
+ * Short public name of an account: the first characters of the hash under which the server
+ * knows it. It tells nothing about the key.
+ */
+export async function accountId(key: string): Promise<string> {
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))
+  return [...new Uint8Array(hash, 0, 4)].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
