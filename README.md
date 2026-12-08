@@ -22,7 +22,7 @@ The screenshots show sample data.
 
 - **Count with one tap.** Give counters a colour, a category, a step size and a daily, weekly or monthly goal.
 - **Fix and add things later.** Undo, subtract, backdate and add notes.
-- **See the trend.** Week, month, quarter, year or your own range, compared with the period before.
+- **See the trend.** Everything ever counted, by week, by month or for your own range, with a comparison to the period before.
 - **Print a report** for a month or a quarter, or save it as a PDF.
 - **Take your data with you** as CSV, or as a backup file that Notch can import again.
 

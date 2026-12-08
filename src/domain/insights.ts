@@ -3,10 +3,10 @@ import type { DayTotals } from './aggregate'
 import { addDays, daysBetween, periodRange, shiftPeriod, startOf, type DayKey, type Granularity } from './time'
 import type { Counter } from './types'
 
-export type Mode = 'week' | 'month' | 'quarter' | 'year' | 'free'
+export type Mode = 'total' | 'week' | 'month' | 'free'
 export type Range = { from: DayKey; to: DayKey }
 
-const BUCKETS = { week: 12, month: 12, quarter: 12, year: 5 } as const
+const BUCKETS = { week: 12, month: 12 } as const
 
 /** Sum over a range; each day counts at least zero. */
 export function rangeSum(totals: DayTotals, ids: readonly string[], { from, to }: Range): number {
@@ -96,7 +96,7 @@ export type Analysis = {
   averageSkipsCurrent: boolean
   /** index of the strongest period, -1 if nothing was counted */
   best: number
-  comparison: Comparison
+  comparison: Comparison | null
 }
 
 export function analyze(
@@ -110,6 +110,11 @@ export function analyze(
   let granularity: Granularity
   if (mode === 'free' && free) {
     range = free.from <= free.to ? { ...free } : { from: free.to, to: free.from }
+    granularity = freeGranularity(range)
+  } else if (mode === 'total') {
+    // from the first count until today
+    range = { from: firstDay(totals, ids) ?? today, to: today }
+    if (range.from > today) range.from = today
     granularity = freeGranularity(range)
   } else {
     granularity = mode === 'free' ? 'week' : mode
@@ -132,14 +137,15 @@ export function analyze(
   // with nothing finished yet, the current period is all there is
   const averaged = finished.length ? finished : active
 
-  let comparison: Comparison
+  // everything ever counted has nothing before it to compare with
+  let comparison: Comparison | null = null
   if (mode === 'free') {
     const partial = today >= range.from && today < range.to
     const current = { from: range.from, to: partial ? today : range.to }
     const length = daysBetween(current.from, current.to)
     const previousTo = addDays(current.from, -1)
     comparison = compare(totals, ids, current, { from: addDays(previousTo, -length), to: previousTo }, partial)
-  } else {
+  } else if (mode !== 'total') {
     comparison = periodComparison(totals, ids, granularity, today, today)
   }
 

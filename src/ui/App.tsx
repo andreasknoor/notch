@@ -4,6 +4,7 @@ import { db } from '../db/db'
 import { isSample } from '../db/outbox'
 import { requestPersistence } from '../db/persist'
 import { dayTotals, type View } from '../domain/aggregate'
+import type { Mode } from '../domain/insights'
 import type { Settings } from '../domain/types'
 import type { SyncState } from '../sync/engine'
 import { startAutoSync } from '../sync/scheduler'
@@ -37,6 +38,7 @@ export function App({ linkKey }: { linkKey: string | null }) {
   const today = useToday()
   // deliberately not remembered: every start shows the total
   const [period, setPeriod] = useState<View>('total')
+  const [insightsMode, setInsightsMode] = useState<Mode>('total')
   const wide = useMediaQuery('(min-width: 1040px)')
 
   const settings: Settings = { lang: browserLang(), theme: 'system', weekStart: 1, ...data?.settings }
@@ -101,7 +103,7 @@ export function App({ linkKey }: { linkKey: string | null }) {
     screen = <CounterForm key="new" categories={categories} />
   } else if (page === 'stats') {
     section = 'stats'
-    screen = <InsightsScreen {...history} />
+    screen = <InsightsScreen {...history} mode={insightsMode} onMode={setInsightsMode} />
   } else if (page === 'report') {
     section = 'stats'
     fullscreen = true

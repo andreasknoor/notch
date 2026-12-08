@@ -10,14 +10,20 @@ import { saveFile } from './download'
 import { navigate, useStored } from './hooks'
 import { categoryColor, groupByCategory, seriesByCategory } from './insightsData'
 
-type Props = { categories: Category[]; counters: Counter[]; totals: DayTotals; today: string }
+type Props = {
+  categories: Category[]
+  counters: Counter[]
+  totals: DayTotals
+  today: string
+  mode: Mode
+  onMode: (mode: Mode) => void
+}
 
 // A half-typed year such as 0002 would create thousands of periods.
 const validDay = (day: string) => /^\d{4}-\d\d-\d\d$/.test(day) && day >= '2000-01-01' && day <= '2100-12-31'
 
-export function InsightsScreen({ categories, counters, totals, today }: Props) {
+export function InsightsScreen({ categories, counters, totals, today, mode, onMode }: Props) {
   const { t, num, decimal, percent, share, lang, periodLabel, dayRange } = useI18n()
-  const [mode, setMode] = useStored<Mode>('insights.mode', 'week')
   const [filter, setFilter] = useStored<string>('insights.counter', '')
   const [free, setFree] = useStored<Range>('insights.free', { from: addDays(today, -89), to: today })
   const range = validDay(free.from) && validDay(free.to) ? free : { from: addDays(today, -89), to: today }
@@ -39,7 +45,9 @@ export function InsightsScreen({ categories, counters, totals, today }: Props) {
   const name = (c: Counter) => (c.archived ? t('insights.archived', { name: c.name }) : c.name)
   const labels = result.buckets.map((b) => periodLabel(result.granularity, b.from, today))
   const rows = scope.map((counter) => ({ counter, ...result.rows.find((r) => r.id === counter.id)! }))
-  const goals = goalAttainment(totals, scope, result.range, today)
+  // the total starts and ends mid-period, which must not cut off the goal periods at its edges
+  const goalRange = mode === 'total' ? { from: addDays(result.range.from, -31), to: addDays(today, 31) } : result.range
+  const goals = goalAttainment(totals, scope, goalRange, today)
   const counterSeries = rows.map((r) => ({ id: r.counter.id, name: name(r.counter), color: r.counter.color, values: r.values }))
   const byCategory = seriesByCategory(categories, groups, counterSeries)
   // With many counters a stack per counter is unreadable, so "all" stacks categories.
@@ -77,15 +85,19 @@ export function InsightsScreen({ categories, counters, totals, today }: Props) {
       value: result.best < 0 ? '–' : num(result.totals[result.best]!),
       sub: result.best < 0 ? '' : labels[result.best]!,
     },
-    {
-      label: t('kpi.change'),
-      value: percent(comparison.change),
-      sub: t('kpi.changeSub', {
-        current: dayRange(comparison.current.from, comparison.current.to),
-        previous: dayRange(comparison.previous.from, comparison.previous.to),
-      }),
-      tone: comparison.change ? (comparison.change > 0 ? 'up' : 'down') : '',
-    },
+    ...(comparison
+      ? [
+          {
+            label: t('kpi.change'),
+            value: percent(comparison.change),
+            sub: t('kpi.changeSub', {
+              current: dayRange(comparison.current.from, comparison.current.to),
+              previous: dayRange(comparison.previous.from, comparison.previous.to),
+            }),
+            tone: comparison.change ? (comparison.change > 0 ? 'up' : 'down') : '',
+          },
+        ]
+      : []),
     {
       label: t('kpi.goals'),
       value: goals.total ? share(goals.reached / goals.total) : '–',
@@ -116,8 +128,8 @@ export function InsightsScreen({ categories, counters, totals, today }: Props) {
           <Segmented
             label={t('insights.mode')}
             value={mode}
-            onChange={setMode}
-            options={(['week', 'month', 'quarter', 'year', 'free'] as const).map((m) => ({ value: m, label: t(`insights.${m}`) }))}
+            onChange={onMode}
+            options={(['total', 'week', 'month', 'free'] as const).map((m) => ({ value: m, label: t(`insights.${m}`) }))}
           />
           {mode === 'free' && (
             <div className="date-range">

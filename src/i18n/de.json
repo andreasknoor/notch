@@ -105,7 +105,6 @@
   "insights.week": "Woche",
   "insights.month": "Monat",
   "insights.quarter": "Quartal",
-  "insights.year": "Jahr",
   "insights.from": "Von",
   "insights.to": "Bis",
   "insights.archived": "{name} (archiviert)",
@@ -268,5 +267,6 @@
   "storage.evictable": "Der Browser kann die Daten bei Platzmangel löschen. Installiere die App oder sichere ab und zu ein Backup.",
   "form.description": "Beschreibung (optional)",
   "period.total": "Gesamt",
-  "detail.outside": "{amount} für den {date} gespeichert. Zählt nicht zu „{period}“."
+  "detail.outside": "{amount} für den {date} gespeichert. Zählt nicht zu „{period}“.",
+  "insights.total": "Gesamt"
 }

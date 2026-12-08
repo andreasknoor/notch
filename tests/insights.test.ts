@@ -80,7 +80,7 @@ describe('analyze', () => {
   it('compares a free range with the equally long range before it', () => {
     const result = analyze(totals, ['a'], 'free', '2026-12-08', { from: '2026-11-30', to: '2026-11-01' })
     expect(result.range).toEqual({ from: '2026-11-01', to: '2026-11-30' })
-    expect(result.comparison.previous).toEqual({ from: '2026-10-02', to: '2026-10-31' })
+    expect(result.comparison!.previous).toEqual({ from: '2026-10-02', to: '2026-10-31' })
     expect(result.comparison).toMatchObject({ currentSum: 5, previousSum: 3 })
   })
 
@@ -131,5 +131,20 @@ describe('average', () => {
   it('uses the current period while it is the only one', () => {
     const result = analyze(totalsOf([['2026-12-07', 3]]), ['a'], 'week', '2026-12-08')
     expect(result).toMatchObject({ average: 3, averageSkipsCurrent: false })
+  })
+})
+
+describe('total', () => {
+  const totals = totalsOf([['2025-03-10', 4], ['2026-12-08', 1]])
+
+  it('runs from the first count until today and has nothing to compare with', () => {
+    const result = analyze(totals, ['a'], 'total', '2026-12-08')
+    expect(result.range).toEqual({ from: '2025-03-10', to: '2026-12-08' })
+    expect(result).toMatchObject({ granularity: 'month', sum: 5, comparison: null })
+  })
+
+  it('is just today while nothing was counted', () => {
+    const result = analyze(new Map(), ['a'], 'total', '2026-12-08')
+    expect(result.range).toEqual({ from: '2026-12-08', to: '2026-12-08' })
   })
 })

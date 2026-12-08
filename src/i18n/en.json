@@ -105,7 +105,6 @@
   "insights.week": "Week",
   "insights.month": "Month",
   "insights.quarter": "Quarter",
-  "insights.year": "Year",
   "insights.from": "From",
   "insights.to": "To",
   "insights.archived": "{name} (archived)",
@@ -268,5 +267,6 @@
   "storage.evictable": "The browser may remove the data when space runs short. Install the app or save a backup now and then.",
   "form.description": "Description (optional)",
   "period.total": "Total",
-  "detail.outside": "{amount} saved for {date}. It is not part of “{period}”."
+  "detail.outside": "{amount} saved for {date}. It is not part of “{period}”.",
+  "insights.total": "Total"
 }

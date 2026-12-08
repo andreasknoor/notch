@@ -66,7 +66,7 @@ type Settings = { lang: 'de' | 'en'; theme: 'system' | 'light' | 'dark'; weekSta
 - Create counters, edit them (name, description, colour, category, step, goal), sort (drag and drop), archive, delete permanently from the archive.
 
 ### Insights
-- Ranges: week, month, quarter, year and a custom range.
+- Ranges: total (the default at every start, from the first count until today, without a previous-period comparison), week, month and a custom range (8 Dec 2026; quarter and year were removed here, the report still offers a quarter).
 - Views: bars per period (single or stacked), comparison with the previous period in %, totals per category, calendar heatmap per counter and a table of counters × periods.
 - KPIs: total, average per period, strongest period, change from the previous period, goal attainment.
 - On the phone the content is stacked, on the desktop it is a wide dashboard (see the prototype "Insights on desktop").
