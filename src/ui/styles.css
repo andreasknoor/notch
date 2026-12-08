@@ -132,9 +132,11 @@ button:disabled { cursor: default; opacity: 0.45; }
 .chevron { display: inline-flex; transition: transform 0.15s; }
 .chevron.closed { transform: rotate(-90deg); }
 .sort-group { margin: 0; padding: 8px 4px 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
-.sort-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.sort-list { position: relative; display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .sort-row { display: flex; align-items: center; min-height: 56px; border-radius: 14px; overflow: hidden; color: #fff; }
-.sort-row.dragged { outline: 3px solid var(--strong); outline-offset: 1px; }
+/* picked up: lifted above the others and following the pointer */
+.sort-row.dragged { position: relative; z-index: 2; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35), 0 0 0 2px #fff; cursor: grabbing; }
+.sort-row.dragged .drag-handle { cursor: grabbing; }
 .sort-row .counter-name { flex: 1; min-width: 0; }
 .sort-row button:focus-visible { outline-color: #fff; outline-offset: -5px; }
 .drag-handle { align-self: stretch; width: 48px; flex: none; display: flex; align-items: center; justify-content: center; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -297,8 +299,11 @@ legend { font-size: 13px; color: var(--muted); padding: 0 0 6px; }
 /* just above the phone layout, navigation and "new counter" leave no room for it */
 @media (min-width: 700px) and (max-width: 899px) {
   .tagline { display: none; }
+  .appbar .nav button { padding: 0 8px; }
+  .appbar .nav-new { white-space: nowrap; padding: 0 12px; }
 }
 .round.lang { border: 1px solid var(--border); }
+.version { position: absolute; top: calc(env(safe-area-inset-top) + 1px); left: 8px; font-size: 10px; line-height: 1; color: var(--muted); pointer-events: none; }
 .nav-new { display: none; }
 .nav {
   position: fixed;
@@ -312,6 +317,15 @@ legend { font-size: 13px; color: var(--muted); padding: 0 0 6px; }
 }
 .nav button { flex: 1; max-width: 280px; min-height: 48px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .nav button[aria-current='page'] { color: var(--accent); }
+/* decoration in the colours of the logo; the labels carry the meaning */
+.nav button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.nav button svg { flex: none; }
+.nav button:nth-child(1) svg { color: #3b82f6; }
+.nav button:nth-child(2) svg { color: #14b8a6; }
+.nav button:nth-child(3) svg { color: #f59e0b; }
+@media (min-width: 700px) {
+  .nav button svg { display: none; }
+}
 @media (max-width: 699px) {
   .nav.hide-on-phone { display: none; }
 }

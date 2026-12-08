@@ -1,13 +1,13 @@
-import { TAGLINE } from '../brand'
+import { TAGLINE, VERSION } from '../brand'
 import * as repo from '../db/repo'
 import { useI18n } from '../i18n'
 import { Icon } from './components'
 import { navigate } from './hooks'
 
 const ITEMS = [
-  ['', 'nav.counters'],
-  ['stats', 'nav.insights'],
-  ['settings', 'nav.settings'],
+  ['', 'nav.counters', 'tally'],
+  ['stats', 'nav.insights', 'chart'],
+  ['settings', 'nav.settings', 'sliders'],
 ] as const
 
 /**
@@ -18,6 +18,7 @@ export function AppBar({ current, hideTabsOnPhone }: { current: '' | 'stats' | '
   const { t, lang } = useI18n()
   return (
     <header className="appbar">
+      <span className="version">v{VERSION}</span>
       <button type="button" className="brand" aria-label={t('nav.home')} onClick={() => navigate('', true)}>
         <img src="/icon.svg" alt="" width="32" height="32" />
         <span className="brand-text">
@@ -28,8 +29,9 @@ export function AppBar({ current, hideTabsOnPhone }: { current: '' | 'stats' | '
         </span>
       </button>
       <nav className={hideTabsOnPhone ? 'nav hide-on-phone' : 'nav'}>
-        {ITEMS.map(([path, label]) => (
+        {ITEMS.map(([path, label, icon]) => (
           <button key={path} type="button" aria-current={current === path ? 'page' : undefined} onClick={() => navigate(path, true)}>
+            <Icon name={icon} size={18} />
             {t(label)}
           </button>
         ))}

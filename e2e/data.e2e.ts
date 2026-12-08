@@ -106,3 +106,9 @@ test('asks for persistent storage once there is a counter and shows the answer',
   await go(page, 'Settings')
   await expect(page.getByText('Storage: persistent')).toBeVisible()
 })
+
+test('shows the version above the logo', async ({ page }) => {
+  const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }
+  await open(page)
+  await expect(page.locator('.appbar .version')).toHaveText(`v${version.split('.').slice(0, 2).join('.')}`)
+})

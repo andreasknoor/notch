@@ -9,6 +9,9 @@ const paths = {
   up: 'M3 10 8 5 13 10',
   grip: 'M3 4.5h10M3 8h10M3 11.5h10',
   close: 'M4 4l8 8M12 4l-8 8',
+  tally: 'M3.5 3v10M6.5 3v10M9.5 3v10M12.5 3v10M1.5 11 14.5 5',
+  chart: 'M3 13.5V9M8 13.5V2.5M13 13.5V6',
+  sliders: 'M2 5h6.5M12.5 5H14M10.5 3v4M2 11h1.5M7.5 11H14M5.5 9v4',
 }
 
 export function Icon({ name, size = 16 }: { name: keyof typeof paths; size?: number }) {

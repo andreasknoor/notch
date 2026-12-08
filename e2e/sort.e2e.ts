@@ -30,7 +30,8 @@ test('sorts by dragging the handle', async ({ page }) => {
   await page.mouse.up()
   await expect(names(page)).toHaveText(['Gamma', 'Alpha', 'Beta'])
 
-  // and downwards again
+  // and downwards again, once the rows have come to rest
+  await page.waitForFunction(() => document.getAnimations().length === 0)
   const first = (await handles.nth(0).boundingBox())!
   const last = (await handles.nth(2).boundingBox())!
   await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2)
@@ -38,4 +39,27 @@ test('sorts by dragging the handle', async ({ page }) => {
   await page.mouse.move(last.x + last.width / 2, last.y + last.height - 4, { steps: 12 })
   await page.mouse.up()
   await expect(names(page)).toHaveText(['Alpha', 'Beta', 'Gamma'])
+})
+
+test('picks the row up: it follows the pointer and settles when let go', async ({ page }) => {
+  const rows = page.locator('.sort-row')
+  const gamma = rows.filter({ hasText: 'Gamma' })
+  const handle = (await gamma.locator('.drag-handle').boundingBox())!
+  const start = (await gamma.boundingBox())!
+  await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2)
+  await page.mouse.down()
+  await expect(gamma).toHaveClass(/dragged/)
+  // a little way only: not yet far enough to change places
+  await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2 - 20, { steps: 4 })
+  await expect.poll(async () => Math.round(start.y - (await gamma.boundingBox())!.y)).toBeGreaterThanOrEqual(18)
+  await expect(names(page)).toHaveText(['Alpha', 'Beta', 'Gamma'])
+  // beyond the list it stays at the edge of its category
+  await page.mouse.move(handle.x + handle.width / 2, 5, { steps: 8 })
+  const first = (await rows.first().boundingBox())!
+  const list = (await page.locator('.sort-list').boundingBox())!
+  expect(first.y).toBeGreaterThan(list.y - 16)
+  await page.mouse.up()
+  await expect(gamma).not.toHaveClass(/dragged/)
+  await expect(gamma).toHaveCSS('transform', 'none')
+  await expect(names(page)).toHaveText(['Gamma', 'Alpha', 'Beta'])
 })
