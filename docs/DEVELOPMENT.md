@@ -45,6 +45,14 @@ A push to `main` deploys automatically. To set up from scratch:
 3. **Vercel:** create the project, set the variables from `.env.example` for Production only, deploy.
    `vercel.json` sets the region `fra1`.
 
+## Legal notice, privacy policy and licences
+
+- The operator's name, address and email come from `VITE_OPERATOR_*` (see `.env.example`). Set them in Vercel for
+  Production; they are read at build time, so redeploy after a change. They are public on the site.
+- The texts are in the i18n dictionaries (`privacy.*`, `imprint.*`). **Update the privacy policy and its date whenever
+  the data that is stored, or a service provider, changes.** If you run your own instance, check them for your case.
+- After changing dependencies run `npm run licenses`.
+
 ## Checking Neon consumption (target: under 5 CU-h per month)
 
 Neon console → project → **Monitoring / Usage**: "Compute" shows the CU-hours used this month. In the compute

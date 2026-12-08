@@ -51,6 +51,9 @@ function Disconnected() {
       >
         {t('sync.enable')}
       </button>
+      <button type="button" className="text-button" onClick={() => navigate('privacy')}>
+        {t('legal.syncPrivacy')}
+      </button>
 
       <h3>{t('sync.connectTitle')}</h3>
       <form className="form" onSubmit={submit}>

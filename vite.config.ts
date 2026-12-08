@@ -32,7 +32,7 @@ export default defineConfig({
       },
       workbox: {
         // the API must never be answered with the app shell
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/third-party-licenses\.txt$/],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // other scripts load on demand and fall back to the system font offline
         globIgnores: ['**/inter-{cyrillic,greek-ext,vietnamese}*'],

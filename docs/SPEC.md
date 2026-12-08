@@ -171,6 +171,7 @@ Andreas also uses the Neon free tier for other projects, and the scarce resource
 4. **Insights:** phone and desktop.
 5. **Report** (print view)
 6. **Settings:** language, theme, manage categories, archive, sync and data (key, QR, connect, export/import).
+7. **Legal notice and privacy policy** (8 Dec 2026), reached from the settings. Operator details are set at build time. The code is MIT licensed.
 
 ## 7. Implementation stages
 1. **Local MVP:** counters, categories, counting, detail, goals, archive, German/English, dark mode, offline PWA, JSON/CSV export.

@@ -9,7 +9,7 @@ import { useI18n } from '../i18n'
 import { ConfirmSheet, Icon, Segmented } from './components'
 import { DemoCard } from './devTools'
 import { saveFile } from './download'
-import { useStored } from './hooks'
+import { navigate, useStored } from './hooks'
 import { ImportBackup } from './ImportBackup'
 import { playClick } from './sound'
 import { SyncCard } from './SyncCard'
@@ -131,6 +131,13 @@ export function SettingsScreen({ data, settings, sync, pending, revealKey }: Pro
         {DemoCard && <DemoCard loaded={data.counters.some((c) => c.id.startsWith('demo-'))} />}
       </div>
 
+      <nav className="legal-links" aria-label={t('legal.links')}>
+        {(['imprint', 'privacy'] as const).map((page) => (
+          <button key={page} type="button" className="text-button" onClick={() => navigate(page)}>
+            {t(`legal.${page}`)}
+          </button>
+        ))}
+      </nav>
       <p className="hint">{t('settings.version', { version: VERSION })}</p>
 
       {purge && (

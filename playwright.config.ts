@@ -13,6 +13,8 @@ export default defineConfig({
     { name: 'iphone-webkit', use: { ...devices['iPhone 14'], locale: 'en-GB' } },
   ],
   webServer: {
+    // sample operator for the legal pages
+    env: { VITE_OPERATOR_NAME: 'Jane Example', VITE_OPERATOR_ADDRESS: 'Example Street 1; 12345 Example City', VITE_OPERATOR_EMAIL: 'jane@example.com' },
     command: 'npm run build && npx vite preview --port 4173 --strictPort',
     url: 'http://localhost:4173',
     reuseExistingServer: false,

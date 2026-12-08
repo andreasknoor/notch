@@ -57,6 +57,12 @@ the key or open the link.
 - You can delete the server data at any time with *End sync*. Accounts that abuse the service may be blocked.
 - Browsers can clear website data, so export a backup now and then.
 
+The app's privacy policy and legal notice are linked in *Settings*.
+
+## Licence
+
+[MIT](LICENSE) © 2026 Andreas Knoor
+
 ---
 
 Developers: see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).

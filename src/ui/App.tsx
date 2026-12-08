@@ -16,6 +16,7 @@ import { CounterForm } from './CounterForm'
 import { CounterList } from './CounterList'
 import { useMediaQuery, useRoute, useStored, useToday } from './hooks'
 import { InsightsScreen } from './InsightsScreen'
+import { LegalScreen } from './LegalScreen'
 import { ReportScreen } from './ReportScreen'
 import { SettingsScreen } from './SettingsScreen'
 
@@ -97,6 +98,9 @@ export function App({ linkKey }: { linkKey: string | null }) {
     section = 'stats'
     fullscreen = true
     screen = <ReportScreen {...history} />
+  } else if (page === 'imprint' || page === 'privacy') {
+    section = 'settings'
+    screen = <LegalScreen page={page} />
   } else if (page === 'settings') {
     section = 'settings'
     const sync = { sync: data.sync, pending: data.pending, revealKey: id === 'key' }

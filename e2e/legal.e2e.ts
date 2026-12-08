@@ -1,0 +1,25 @@
+import { expect, test } from '@playwright/test'
+import { expectAccessible, go, open } from './helpers'
+
+test('reaches the legal notice and the privacy policy from the settings', async ({ page }) => {
+  await open(page)
+  await go(page, 'Settings')
+  await page.getByRole('button', { name: 'Legal notice' }).click()
+  await expect(page.getByText('Example Street 1')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'jane@example.com' })).toBeVisible()
+  await expectAccessible(page)
+
+  const licenses = await page.request.get('/third-party-licenses.txt')
+  expect(await licenses.text()).toContain('Copyright (c) 2009 Kazuhiko Arase')
+
+  await page.getByRole('button', { name: 'Back' }).click()
+  await page.getByRole('button', { name: 'Privacy', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Your rights' })).toBeVisible()
+  await expectAccessible(page)
+})
+
+test('links to the privacy policy where sync is turned on', async ({ page }) => {
+  await open(page, '/#/settings')
+  await page.getByRole('button', { name: 'What data sync stores' }).click()
+  await expect(page.getByRole('heading', { name: 'Sync (optional)' })).toBeVisible()
+})

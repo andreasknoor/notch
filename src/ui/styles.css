@@ -458,3 +458,10 @@ tbody th .dot { display: inline-block; width: 8px; height: 8px; border-radius: 4
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+/* legal notice and privacy policy */
+.legal p { line-height: 1.5; }
+.legal address { display: flex; flex-direction: column; font-style: normal; line-height: 1.5; }
+.legal a { color: inherit; min-height: 44px; display: inline-flex; align-items: center; overflow-wrap: anywhere; }
+.legal-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.text-button { min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
