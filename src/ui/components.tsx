@@ -6,6 +6,8 @@ const paths = {
   right: 'M6 3.5 10.5 8 6 12.5',
   left: 'M10 3.5 5.5 8 10 12.5',
   plus: 'M8 3v10M3 8h10',
+  up: 'M3 10 8 5 13 10',
+  grip: 'M3 4.5h10M3 8h10M3 11.5h10',
   close: 'M4 4l8 8M12 4l-8 8',
 }
 

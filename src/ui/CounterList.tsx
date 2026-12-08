@@ -1,4 +1,4 @@
-import * as repo from '../db/repo'
+import { useState } from 'react'
 import { goalProgress, periodTotal, type DayTotals } from '../domain/aggregate'
 import type { Period } from '../domain/time'
 import type { Category, Counter } from '../domain/types'
@@ -7,6 +7,8 @@ import { Icon, Segmented } from './components'
 import { DemoCard } from './devTools'
 import { navigate, usePop, useStored } from './hooks'
 import { groupByCategory } from './insightsData'
+import { SortList } from './SortList'
+import { useCount } from './counting'
 
 type Props = {
   categories: Category[]
@@ -24,11 +26,18 @@ export function CounterList({ categories, counters, totals, today, period, onPer
   const [collapsed, setCollapsed] = useStored<string[]>('collapsed', [])
 
   const groups = groupByCategory(categories, counters, t('list.noCategory'))
+  const [sorting, setSorting] = useState(false)
+  const sortable = groups.some((g) => g.counters.length > 1)
 
   return (
     <main className="screen full">
       <header className="screen-head">
         <h1>{t('list.title')}</h1>
+        {sortable && (
+          <button type="button" className="button" onClick={() => setSorting(!sorting)}>
+            {sorting ? t('list.sortDone') : t('list.sort')}
+          </button>
+        )}
         <button type="button" className="round primary phone-only" aria-label={t('list.new')} onClick={() => navigate('new')}>
           <Icon name="plus" size={20} />
         </button>
@@ -43,6 +52,16 @@ export function CounterList({ categories, counters, totals, today, period, onPer
           </button>
           {DemoCard && <DemoCard loaded={false} />}
         </div>
+      ) : sorting ? (
+        <>
+          <p className="hint">{t('list.sortHint')}</p>
+          {groups.map((group) => (
+            <section key={group.id} className="group">
+              <h2 className="sort-group">{group.name}</h2>
+              <SortList counters={group.counters} />
+            </section>
+          ))}
+        </>
       ) : (
         <>
           <Segmented
@@ -94,13 +113,14 @@ function CounterRow({ counter, totals, today, period, selected }: RowProps) {
   const value = periodTotal(totals, counter.id, period, today)
   const goal = goalProgress(totals, counter, today)
   const pop = usePop<HTMLSpanElement>(value)
+  const count = useCount()
   return (
     <div className={selected === counter.id ? 'counter selected' : 'counter'} style={{ background: counter.color }}>
       <button
         type="button"
         className="counter-tap"
         aria-label={t('list.add', { name: counter.name, step: counter.step, value })}
-        onClick={() => void repo.count(counter.id)}
+        onClick={() => count(counter)}
       >
         <span className="counter-info">
           <span className="counter-name">{counter.name}</span>

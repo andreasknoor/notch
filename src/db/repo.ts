@@ -1,10 +1,12 @@
 /** All writes go through here: each one is atomic and stamps `updatedAt` with the HLC. */
 import { lastRecorded, dayTotals, dayValue } from '../domain/aggregate'
+import type { Backup } from '../domain/backup'
 import { nextHlc } from '../domain/hlc'
+import { isNewer } from '../domain/merge'
 import { dayKeyOf, toLocalIso } from '../domain/time'
 import type { Category, Counter, CountEvent, Settings } from '../domain/types'
 import { db } from './db'
-import { notifyLocalChange, track } from './outbox'
+import { notifyLocalChange, track, trackRecords } from './outbox'
 
 async function stamp(): Promise<string> {
   let node = (await db.meta.get('node'))?.value as string | undefined
@@ -65,23 +67,39 @@ export const purgeCounter = (id: string) =>
     await track('event', eventIds, updatedAt)
   })
 
+/**
+ * Puts the counters into the given order. They keep their set of order values, so
+ * counters outside the list stay where they are, and only moved ones are written.
+ */
+export const reorderCounters = (ids: string[]) =>
+  write(async () => {
+    const counters = (await db.counters.bulkGet(ids)).filter((c) => c !== undefined)
+    const slots = counters.map((c) => c.order).sort((a, b) => a - b)
+    // two devices may have given out the same number
+    for (let i = 1; i < slots.length; i++) slots[i] = Math.max(slots[i]!, slots[i - 1]! + 1)
+    const moved = counters.map((counter, i) => ({ counter, order: slots[i]! })).filter((m) => m.counter.order !== m.order)
+    if (!moved.length) return
+    const updatedAt = await stamp()
+    await db.counters.bulkPut(moved.map(({ counter, order }) => ({ ...counter, order, updatedAt })))
+    await track('counter', moved.map((m) => m.counter.id), updatedAt)
+  })
+
 // Events
 
 const eventsOf = (counterId: string) => db.events.where('counterId').equals(counterId).toArray()
 
-async function insertEvent(counterId: string, delta: number, date: Date, note?: string) {
+async function insertEvent(counterId: string, delta: number, date: Date, note?: string, id: string = crypto.randomUUID()) {
   const now = await stamp()
-  const id = crypto.randomUUID()
   await db.events.add({ id, counterId, delta, at: toLocalIso(date), note, createdAt: now, updatedAt: now })
   await track('event', [id], now)
   return id
 }
 
 /** One tap: +step, now. */
-export const count = (counterId: string) =>
+export const count = (counterId: string, id?: string) =>
   write(async () => {
     const counter = await db.counters.get(counterId)
-    if (counter) await insertEvent(counterId, counter.step, new Date())
+    if (counter) await insertEvent(counterId, counter.step, new Date(), undefined, id)
   })
 
 export const backdate = (counterId: string, date: Date, delta: number, note?: string) =>
@@ -163,4 +181,48 @@ export const saveSettings = async (changes: Partial<Settings>) =>
     const updatedAt = await stamp()
     await db.meta.put({ key: 'settings', value: { ...current, ...changes, updatedAt } })
     await track('settings', ['settings'], updatedAt)
+  })
+
+// Backup
+
+type Mergeable = { id: string; updatedAt: string }
+
+/**
+ * Merges a backup by ID with the same rule as sync: the newer version of a record wins,
+ * so nothing changed or deleted since the backup is rolled back. Returns the number of
+ * records taken over.
+ */
+export const importBackup = (backup: Backup) =>
+  write(async () => {
+    let newest = ((await db.meta.get('hlc'))?.value as string | undefined) ?? ''
+    let imported = 0
+
+    async function merge(entity: 'category' | 'counter' | 'event', records: Mergeable[]) {
+      const table = (
+        entity === 'category' ? db.categories : entity === 'counter' ? db.counters : db.events
+      ) as unknown as {
+        bulkGet(ids: string[]): Promise<(Mergeable | undefined)[]>
+        bulkPut(records: Mergeable[]): Promise<unknown>
+      }
+      const local = await table.bulkGet(records.map((r) => r.id))
+      const wins = records.filter((r, i) => isNewer(r.updatedAt, local[i]?.updatedAt))
+      for (const r of records) if (r.updatedAt > newest) newest = r.updatedAt
+      if (!wins.length) return
+      await table.bulkPut(wins)
+      await trackRecords(entity, wins)
+      imported += wins.length
+    }
+
+    await merge('category', backup.categories)
+    await merge('counter', backup.counters)
+    await merge('event', backup.events)
+    if (newest) await db.meta.put({ key: 'hlc', value: newest })
+
+    // language and theme only on a device that has not chosen its own yet
+    if (!(await db.meta.get('settings'))) {
+      const updatedAt = await stamp()
+      await db.meta.put({ key: 'settings', value: { ...backup.settings, updatedAt } })
+      await track('settings', ['settings'], updatedAt)
+    }
+    return imported
   })

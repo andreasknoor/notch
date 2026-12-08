@@ -6,6 +6,7 @@ import type { Counter, CountEvent } from '../domain/types'
 import { useI18n } from '../i18n'
 import { Icon } from './components'
 import { EventSheet } from './EventSheet'
+import { useCount } from './counting'
 import { goBack, navigate, usePop } from './hooks'
 
 const PAGE = 20
@@ -22,6 +23,7 @@ export function CounterDetail({ counter, events, totals, today, period, panel }:
   const value = periodTotal(totals, counter.id, period, today)
   const goal = goalProgress(totals, counter, today)
   const pop = usePop<HTMLDivElement>(value)
+  const count = useCount()
 
   const Root = panel ? 'aside' : 'main'
 
@@ -84,7 +86,7 @@ export function CounterDetail({ counter, events, totals, today, period, panel }:
           className="big-plus"
           style={{ color: counter.color }}
           aria-label={t('detail.add', { step: counter.step })}
-          onClick={() => void repo.count(counter.id)}
+          onClick={() => count(counter)}
         >
           +{num(counter.step)}
         </button>

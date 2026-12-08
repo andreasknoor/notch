@@ -8,6 +8,7 @@ Kostenlose, werbefreie PWA zum Zählen beruflicher Dinge. Konzept: `docs/SPEC.md
 npm install
 npm run dev       # Entwicklungsserver, inkl. lokaler Sync-API (eingebettetes Postgres in .dev-db/)
 npm test          # Unit-Tests (Vitest)
+npm run e2e       # Browser-Tests (Playwright); einmalig vorher: npx playwright install chromium webkit
 npm run build     # Typprüfung und Produktions-Build nach dist/
 npm run preview   # Build lokal ansehen, inkl. Service Worker
 ```
@@ -15,7 +16,8 @@ npm run preview   # Build lokal ansehen, inkl. Service Worker
 Zum Testen des Sync lokal: die App in zwei Browser-Profilen (oder einem privaten Fenster) öffnen.
 
 ## Stand
-Etappen 1 bis 3 sind umgesetzt (lokal, Auswertung, Sync), siehe `docs/PLAN-etappe-*.md`.
+Etappen 1 bis 4 sind umgesetzt (lokal, Auswertung, Sync, Feinschliff), siehe `docs/PLAN-etappe-*.md`.
+Live: https://notch.andreasknoor.com (ein Push auf `main` deployt automatisch).
 Ohne eingeschalteten Sync spricht die App mit keinem Server.
 
 ## Deployment (Vercel Hobby)

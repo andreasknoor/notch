@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
 import { connectLink, parseKey } from '../domain/syncKey'
 import { useI18n } from '../i18n'
 import { disconnect, enableSync, renewKey } from '../sync/account'
@@ -6,14 +6,17 @@ import { SyncFailure } from '../sync/api'
 import { runSync, type SyncState } from '../sync/engine'
 import { Sheet } from './components'
 import { ConnectSheet } from './ConnectSheet'
+import { navigate } from './hooks'
 
 const QrCode = lazy(() => import('./QrCode'))
 const Scanner = lazy(() => import('./Scanner'))
 
-export function SyncCard({ sync, pending }: { sync?: SyncState; pending: number }) {
+type Props = { sync?: SyncState; pending: number; revealKey: boolean }
+
+export function SyncCard({ sync, pending, revealKey }: Props) {
   return (
     <section className="card" aria-labelledby="sync-title">
-      {sync ? <Connected sync={sync} pending={pending} /> : <Disconnected />}
+      {sync ? <Connected sync={sync} pending={pending} revealKey={revealKey} /> : <Disconnected />}
     </section>
   )
 }
@@ -94,7 +97,7 @@ function Disconnected() {
   )
 }
 
-function Connected({ sync, pending }: { sync: SyncState; pending: number }) {
+function Connected({ sync, pending, revealKey }: Props & { sync: SyncState }) {
   const { t, instant } = useI18n()
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -103,6 +106,15 @@ function Connected({ sync, pending }: { sync: SyncState; pending: number }) {
   const [deleteData, setDeleteData] = useState(false)
   const gone = sync.error === 'gone'
   const link = connectLink(location.origin, sync.key)
+  const keyBox = useRef<HTMLDivElement>(null)
+
+  // asked for by the reminder, which may be clicked while this screen is already open
+  useEffect(() => {
+    if (!revealKey) return
+    setShow(true)
+    navigate('settings', true)
+    requestAnimationFrame(() => keyBox.current?.scrollIntoView({ block: 'center' }))
+  }, [revealKey])
 
   /** Runs an account action and shows what went wrong, if anything. */
   async function perform(action: () => Promise<void>, success = '') {
@@ -152,7 +164,7 @@ function Connected({ sync, pending }: { sync: SyncState; pending: number }) {
             {show ? t('sync.hideKey') : t('sync.showKey')}
           </button>
           {show && (
-            <div className="key-box">
+            <div className="key-box" ref={keyBox}>
               <p className="muted">{t('sync.keyText')}</p>
               <p className="key">{sync.key}</p>
               <Suspense>

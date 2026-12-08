@@ -179,6 +179,7 @@ Andreas nutzt das Neon Free-Tier auch für andere Projekte, und die knappe Resso
 ## 8. Offene Punkte
 - ~~Wahl der UI-Richtung~~ → **Prototyp A (Farbliste)** ist gewählt.
 - ~~Speicher für den Sync~~ → **Neon** + Änderungszähler (siehe 5a).
-- App-Name.
+- ~~App-Name~~ → **Notch** (8.12.2026).
+- ~~Ab wann werden inaktive Sync-Konten gelöscht (5a)?~~ → **Vorerst gar nicht (8.12.2026).**
 - ~~Soll die Desktop-Startseite auch zählen?~~ → **Ja (8.12.2026).** Zählen ist auch am Desktop die Hauptfunktion. Die Auswertung ist dort als gleichwertige Funktion sichtbar und direkt aufrufbar.
 - ~~Nachtragen auch als Long-Press in der Liste?~~ → **Nein (8.12.2026)**, nur per Datumsauswahl im Detail.

@@ -10,6 +10,7 @@ import { browserLang, I18nContext, translator } from '../i18n'
 import { AppBar } from './AppBar'
 import { Banners } from './Banners'
 import { ConnectSheet } from './ConnectSheet'
+import { CountContext, useCounting } from './counting'
 import { CounterDetail } from './CounterDetail'
 import { CounterForm } from './CounterForm'
 import { CounterList } from './CounterList'
@@ -37,7 +38,13 @@ export function App({ linkKey }: { linkKey: string | null }) {
 
   const settings: Settings = { lang: browserLang(), theme: 'system', weekStart: 1, ...data?.settings }
   const i18n = useMemo(() => translator(settings.lang), [settings.lang])
-  const totals = useMemo(() => dayTotals(data?.events ?? []), [data?.events])
+  const { count, unsaved } = useCounting(data?.events)
+  const pendingTaps = unsaved.map((tap) => tap.id).join()
+  const totals = useMemo(
+    () => dayTotals([...(data?.events ?? []), ...unsaved]),
+    // the ids stand for `unsaved`, which is a new array on every render
+    [data?.events, pendingTaps],
+  )
 
   const ready = data !== undefined
   useEffect(() => {
@@ -92,17 +99,20 @@ export function App({ linkKey }: { linkKey: string | null }) {
     screen = <ReportScreen {...history} />
   } else if (page === 'settings') {
     section = 'settings'
-    screen = <SettingsScreen data={data} settings={settings} sync={data.sync} pending={data.pending} />
+    const sync = { sync: data.sync, pending: data.pending, revealKey: id === 'key' }
+    screen = <SettingsScreen data={data} settings={settings} {...sync} />
   } else {
     screen = <CounterList {...list} />
   }
 
   return (
     <I18nContext.Provider value={i18n}>
-      <AppBar current={section} hideTabsOnPhone={fullscreen} />
-      <Suspense>{screen}</Suspense>
-      <Banners sync={data.sync} />
-      {connectKey && <ConnectSheet syncKey={connectKey} sync={data.sync} fromLink onClose={() => setConnectKey(null)} />}
+      <CountContext.Provider value={count}>
+        <AppBar current={section} hideTabsOnPhone={fullscreen} />
+        <Suspense>{screen}</Suspense>
+        <Banners sync={data.sync} />
+        {connectKey && <ConnectSheet syncKey={connectKey} sync={data.sync} fromLink onClose={() => setConnectKey(null)} />}
+      </CountContext.Provider>
     </I18nContext.Provider>
   )
 }

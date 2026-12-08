@@ -39,7 +39,7 @@ export function Banners({ sync }: { sync?: SyncState }) {
     return (
       <div className="banner" role="status">
         <span>{t('reminder.text')}</span>
-        <button type="button" className="button" onClick={() => navigate('settings')}>
+        <button type="button" className="button" onClick={() => navigate('settings/key')}>
           {t('reminder.show')}
         </button>
         <button type="button" className="button primary" onClick={() => void patchSyncState({ keySaved: true })}>

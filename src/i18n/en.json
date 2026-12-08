@@ -200,5 +200,22 @@
   "scan.noCamera": "No access to the camera. Allow it in the browser settings or type the key.",
   "reminder.text": "Store your sync key in your password manager. Without it and without a connected device the sync account is lost.",
   "reminder.show": "View key",
-  "reminder.done": "Stored"
+  "reminder.done": "Stored",
+  "list.sort": "Sort",
+  "list.sortDone": "Done",
+  "list.sortHint": "Drag the handle on the left or use the arrows.",
+  "list.moveUp": "Move {name} up",
+  "list.moveDown": "Move {name} down",
+  "settings.sound": "Click sound",
+  "sound.off": "Off",
+  "sound.on": "On",
+  "sound.hint": "Applies to this device only. An iPhone in silent mode stays quiet.",
+  "settings.importJson": "Import backup",
+  "import.title": "Import backup",
+  "import.summary": "Backup from {date}. Counters: {counters}, counts: {events}.",
+  "import.rule": "The data is merged: whatever is missing is added. What you changed or deleted since the backup stays that way.",
+  "import.confirm": "Import",
+  "import.invalid": "This file is not a valid Notch backup. Nothing was changed.",
+  "import.done": "Import finished. Records taken over: {count}.",
+  "import.nothing": "Nothing to take over: everything in the backup is already here or newer."
 }

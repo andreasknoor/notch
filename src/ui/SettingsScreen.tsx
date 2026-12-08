@@ -8,19 +8,24 @@ import { useI18n } from '../i18n'
 import { ConfirmSheet, Icon, Segmented } from './components'
 import { DemoCard } from './devTools'
 import { saveFile } from './download'
+import { useStored } from './hooks'
+import { ImportBackup } from './ImportBackup'
+import { playClick } from './sound'
 import { SyncCard } from './SyncCard'
 import type { SyncState } from '../sync/engine'
 
 export type RawData = { categories: Category[]; counters: Counter[]; events: CountEvent[] }
 
-type Props = { data: RawData; settings: Settings; sync?: SyncState; pending: number }
+type Props = { data: RawData; settings: Settings; sync?: SyncState; pending: number; revealKey: boolean }
 
-export function SettingsScreen({ data, settings, sync, pending }: Props) {
+export function SettingsScreen({ data, settings, sync, pending, revealKey }: Props) {
   const { t, lang } = useI18n()
   const categories = data.categories.filter((c) => !c.deleted).sort((a, b) => a.order - b.order)
   const archived = data.counters.filter((c) => c.archived && !c.deleted)
   const [purge, setPurge] = useState<Counter>()
   const [remove, setRemove] = useState<Category>()
+  const [imported, setImported] = useState('')
+  const [sound, setSound] = useStored('sound', false)
 
   const fileName = (extension: string) => `notch-${localDayKey(new Date())}.${extension}`
   const exportCsv = () => {
@@ -50,7 +55,7 @@ export function SettingsScreen({ data, settings, sync, pending }: Props) {
       </header>
 
       <div className="cards">
-        <SyncCard sync={sync} pending={pending} />
+        <SyncCard sync={sync} pending={pending} revealKey={revealKey} />
 
         <section className="card">
           <h2>{t('settings.language')}</h2>
@@ -70,6 +75,17 @@ export function SettingsScreen({ data, settings, sync, pending }: Props) {
             onChange={(theme) => void repo.saveSettings({ theme })}
             options={(['system', 'light', 'dark'] as const).map((v) => ({ value: v, label: t(`theme.${v}`) }))}
           />
+          <h2>{t('settings.sound')}</h2>
+          <Segmented
+            label={t('settings.sound')}
+            value={sound ? 'on' : 'off'}
+            onChange={(value) => {
+              setSound(value === 'on')
+              playClick()
+            }}
+            options={(['off', 'on'] as const).map((v) => ({ value: v, label: t(`sound.${v}`) }))}
+          />
+          <p className="muted">{t('sound.hint')}</p>
         </section>
 
         <section className="card">
@@ -107,7 +123,9 @@ export function SettingsScreen({ data, settings, sync, pending }: Props) {
             <button type="button" className="button" onClick={exportJson}>
               {t('settings.exportJson')}
             </button>
+            <ImportBackup onMessage={setImported} />
           </div>
+          <p role="status">{imported}</p>
         </section>
         {DemoCard && <DemoCard loaded={data.counters.some((c) => c.id.startsWith('demo-'))} />}
       </div>

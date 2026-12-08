@@ -200,5 +200,22 @@
   "scan.noCamera": "Kein Zugriff auf die Kamera. Erlaube ihn in den Browser-Einstellungen oder tippe den Key ein.",
   "reminder.text": "Speichere deinen Sync-Key im Passwortmanager. Ohne ihn und ohne verbundenes Gerät ist das Sync-Konto verloren.",
   "reminder.show": "Key ansehen",
-  "reminder.done": "Gespeichert"
+  "reminder.done": "Gespeichert",
+  "list.sort": "Sortieren",
+  "list.sortDone": "Fertig",
+  "list.sortHint": "Am Griff links ziehen oder die Pfeile benutzen.",
+  "list.moveUp": "{name} nach oben",
+  "list.moveDown": "{name} nach unten",
+  "settings.sound": "Klick-Ton",
+  "sound.off": "Aus",
+  "sound.on": "An",
+  "sound.hint": "Gilt nur für dieses Gerät. Im Lautlos-Modus bleibt das iPhone still.",
+  "settings.importJson": "Backup importieren",
+  "import.title": "Backup importieren",
+  "import.summary": "Backup vom {date}. Zähler: {counters}, Zählungen: {events}.",
+  "import.rule": "Die Daten werden zusammengeführt: Fehlendes kommt dazu. Was du seit dem Backup geändert oder gelöscht hast, bleibt so.",
+  "import.confirm": "Importieren",
+  "import.invalid": "Diese Datei ist kein gültiges Notch-Backup. Es wurde nichts geändert.",
+  "import.done": "Import abgeschlossen. Übernommene Einträge: {count}.",
+  "import.nothing": "Nichts zu übernehmen: Alles aus dem Backup ist schon vorhanden oder neuer."
 }

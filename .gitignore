@@ -5,6 +5,8 @@ dev-dist
 .env*
 .vercel
 .dev-db
+test-results
+playwright-report
 !.env.example
 # third-party screenshots, kept local only
 docs/reference/
