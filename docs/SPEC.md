@@ -108,6 +108,7 @@ Beim Verbinden fragt die App, ob die lokalen Daten des neuen Geräts mit dem Syn
 - `POST /api/sync` mit Header `Authorization: Bearer <key>` und Body `{ cursor, changes[] }`. Die Antwort ist `{ cursor, changes[] }`, also alle Änderungen anderer Geräte seit dem Cursor.
 - Merge pro Datensatz nach dem Prinzip „letzte Änderung gewinnt“ über einen Hybrid Logical Clock (`updatedAt`). Ereignisse werden praktisch nur angehängt, deshalb entstehen fast nie echte Konflikte. Löschungen bleiben als Löschmarkierung erhalten.
 - Grenzen pro Konto, damit das Free-Tier reicht: z. B. höchstens 200 Zähler, 200.000 Ereignisse und 60 Requests pro Minute.
+- Schutz gegen Missbrauch von außen (8.12.2026): höchstens 60 Requests pro Minute und IP (nur im Arbeitsspeicher, nichts wird gespeichert), höchstens 20 dem Server unbekannte Keys pro Tag insgesamt, und Neon wird an höchstens 40 Fünf-Minuten-Fenstern pro Tag überhaupt benutzt. Darüber antwortet die API mit `429`, die Daten bleiben lokal.
 
 ## 5. Technik
 

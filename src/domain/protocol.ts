@@ -25,5 +25,11 @@ export const LIMITS = {
   recordBytes: 4096,
   counters: 200,
   events: 200_000,
+  /** requests per minute and IP address, per server instance */
+  requestsPerMinutePerIp: 60,
+  /** keys the server does not know yet (new accounts, typos, guesses) that may reach the database per day, in total */
+  strangersPerDay: 20,
+  /** five-minute windows per day in which the database may be used at all: caps what any abuse can cost */
+  databaseWindowsPerDay: 40,
   requestsPerMinute: 60,
 } as const

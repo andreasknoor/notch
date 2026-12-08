@@ -4,7 +4,13 @@ import { ENTITIES, LIMITS, type Change, type SyncRequest, type SyncResponse } fr
 import { parseKey } from '../src/domain/syncKey.js'
 import type { ChangeStore, Database } from './types.js'
 
-export type Services = { db: Database; store: ChangeStore; now?: () => number }
+export type Services = {
+  db: Database
+  store: ChangeStore
+  now?: () => number
+  /** false if this IP address is sending too much */
+  allowIp?: (ip: string, now: number) => boolean
+}
 
 const MAX_BODY = 4_000_000
 
@@ -78,12 +84,27 @@ function deduplicate(changes: Change[]): Change[] {
   return [...latest.values()]
 }
 
-async function begin(request: Request, { store, now = Date.now }: Services) {
+async function begin(request: Request, { store, now = Date.now, allowIp }: Services) {
+  // set by Vercel; checked first, because it is the only check that costs nothing
+  const ip = request.headers.get('x-real-ip') ?? request.headers.get('x-forwarded-for')?.split(',')[0]
+  if (allowIp && ip && !allowIp(ip, now())) return error(429, 'rate')
   const account = accountOf(request)
   if (!account) return error(401, 'key')
   const state = await store.begin(account, Math.floor(now() / 60_000))
   if (state.requests > LIMITS.requestsPerMinute) return error(429, 'rate')
   return { account, ...state }
+}
+
+/**
+ * Last gate before the database. Unknown keys are rationed, and beyond that the database
+ * is used in only so many five-minute windows a day, whoever asks. Its monthly compute
+ * quota therefore cannot be used up from outside.
+ */
+async function admit({ store, now = Date.now }: Services, known: boolean): Promise<boolean> {
+  const time = now()
+  const day = Math.floor(time / 86_400_000)
+  if (!known && (await store.stranger(day)) > LIMITS.strangersPerDay) return false
+  return store.reserve(day, Math.floor(time / 300_000), LIMITS.databaseWindowsPerDay)
 }
 
 export async function handleSync(request: Request, services: Services): Promise<Response> {
@@ -97,6 +118,8 @@ export async function handleSync(request: Request, services: Services): Promise<
 
   const { db, store } = services
   const { account, seq, rows } = state
+  // a stored number proves the account too
+  const known = state.known || seq !== null
   const changes = deduplicate(body.changes)
   const writes = changes.length > 0 || body.create === true
 
@@ -107,6 +130,8 @@ export async function handleSync(request: Request, services: Services): Promise<
   if ((rows.counters > LIMITS.counters && pushes('counter')) || (rows.events > LIMITS.events && pushes('event'))) {
     return error(413, 'limit')
   }
+
+  if (!(await admit(services, known))) return error(429, 'daily')
 
   // While writing, the stored number is unknown; should the update below fail, devices ask Neon.
   if (writes) await store.forgetSeq(account)
@@ -145,6 +170,7 @@ export async function handleSync(request: Request, services: Services): Promise<
 export async function handleDelete(request: Request, services: Services): Promise<Response> {
   const state = await begin(request, services)
   if (state instanceof Response) return state
+  if (!(await admit(services, state.known || state.seq !== null))) return error(429, 'daily')
   await services.db.transaction([{ text: 'delete from accounts where id = $1', params: [state.account] }])
   await services.store.remove(state.account)
   return new Response(null, { status: 204 })

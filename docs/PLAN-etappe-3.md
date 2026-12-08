@@ -20,4 +20,5 @@ Outbox, Merge per HLC, Key erneuern, Sync beenden.
 ## Offen
 - Aufräumen inaktiver Konten (Spec 5a, Regel 9): nicht umgesetzt, solange nicht feststeht, ab wann ein
   Konto als inaktiv gilt. Geräte, die nur „nichts Neues“ erfahren, berühren `last_seen_at` nicht.
-- Kein Schutz gegen massenhaftes Anlegen von Konten (nur 60 Requests pro Minute und Konto).
+- ~~Kein Schutz gegen massenhaftes Anlegen von Konten~~ → nachgerüstet am 8.12.2026 (siehe Spec, Abschnitt 4).
+  Nicht abgedeckt: gezieltes Vollschreiben des Neon-Speichers über selbst angelegte Konten.

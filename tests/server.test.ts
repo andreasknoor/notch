@@ -3,7 +3,8 @@ import { handleDelete, handleSync, type Services } from '../server/handler'
 import { memoryStore } from '../server/memoryStore'
 import { pgliteDatabase } from '../server/pglite'
 import type { Database } from '../server/types'
-import type { Change, SyncResponse } from '../src/domain/protocol'
+import { ipThrottle } from '../server/throttle'
+import { LIMITS, type Change, type SyncResponse } from '../src/domain/protocol'
 import { generateKey } from '../src/domain/syncKey'
 
 let database: Database
@@ -126,5 +127,62 @@ describe('sync API', () => {
     let status = 0
     for (let i = 0; i < 61; i++) status = (await account.sync('a', 0)).status
     expect(status).toBe(429)
+  })
+})
+
+describe('abuse limits', () => {
+  const DAY = 86_400_000
+  const clock = (services: Services) => {
+    const time = { now: 100 * DAY }
+    services.now = () => time.now
+    return time
+  }
+
+  it('rations unknown keys per day without hurting existing accounts', async () => {
+    const services = fresh()
+    const time = clock(services)
+    const mine = client(services)
+    const { cursor } = await mine.sync('a', 0, [change('c1', '1')], true)
+
+    for (let i = 1; i < LIMITS.strangersPerDay; i++) expect((await client(services).sync('x', 0)).status).toBe(404)
+    const before = transactions
+    expect((await client(services).sync('x', 0)).status).toBe(429)
+    expect((await client(services).sync('x', 0, [], true)).status).toBe(429)
+    expect((await client(services).delete()).status).toBe(429)
+    expect(transactions).toBe(before)
+
+    expect((await mine.sync('b', 0)).status).toBe(200)
+    expect((await mine.sync('a', cursor)).status).toBe(204)
+    expect((await mine.sync('a', cursor, [change('c2', '2')])).status).toBe(200)
+
+    time.now += DAY
+    expect((await client(services).sync('x', 0, [], true)).status).toBe(200)
+  })
+
+  it('never uses the database in more than a fixed number of windows a day', async () => {
+    const services = fresh()
+    const time = clock(services)
+    const account = client(services)
+    await account.sync('a', 0, [change('c1', '1')], true)
+    for (let i = 1; i < LIMITS.databaseWindowsPerDay; i++) {
+      time.now += 300_000
+      expect((await account.sync('b', 0)).status).toBe(200)
+    }
+    // the current window stays usable, the next one does not
+    expect((await account.sync('b', 0)).status).toBe(200)
+    time.now += 300_000
+    const before = transactions
+    expect((await account.sync('b', 0)).status).toBe(429)
+    expect(transactions).toBe(before)
+    time.now += DAY
+    expect((await account.sync('b', 0)).status).toBe(200)
+  })
+
+  it('brakes a flood from one address before any store is asked', async () => {
+    const services = { ...fresh(), allowIp: ipThrottle(2), now: () => 0 }
+    const request = () => new Request('http://test/api/sync', { method: 'POST', headers: { 'x-real-ip': '203.0.113.7' } })
+    const statuses = []
+    for (let i = 0; i < 3; i++) statuses.push((await handleSync(request(), services)).status)
+    expect(statuses).toEqual([401, 401, 429])
   })
 })

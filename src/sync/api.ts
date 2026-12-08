@@ -1,6 +1,6 @@
 import type { SyncRequest, SyncResponse } from '../domain/protocol'
 
-export type SyncErrorCode = 'offline' | 'gone' | 'limit' | 'rate' | 'server'
+export type SyncErrorCode = 'offline' | 'gone' | 'limit' | 'rate' | 'daily' | 'server'
 
 export class SyncFailure extends Error {
   constructor(readonly code: SyncErrorCode) {
@@ -23,7 +23,12 @@ async function call(key: string, init: RequestInit): Promise<Response> {
   } catch {
     throw new SyncFailure('offline')
   }
-  if (!response.ok) throw new SyncFailure(codeFor(response.status))
+  if (!response.ok) {
+    const code = codeFor(response.status)
+    // 429 is either "slow down" or the daily limit; the body says which
+    const body = code === 'rate' ? ((await response.json().catch(() => ({}))) as { error?: string }) : undefined
+    throw new SyncFailure(body?.error === 'daily' ? 'daily' : code)
+  }
   return response
 }
 
