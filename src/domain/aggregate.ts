@@ -20,11 +20,20 @@ export function dayTotals(events: readonly CountEvent[]): DayTotals {
 export const dayValue = (totals: DayTotals, counterId: string, day: DayKey): number =>
   Math.max(0, totals.get(counterId)?.get(day) ?? 0)
 
-export function periodTotal(totals: DayTotals, counterId: string, period: Period, today: DayKey): number {
-  const { from, to } = periodRange(period, today)
+/** What the big numbers can show: everything ever counted, or the current day, week or month. */
+export type View = Period | 'total'
+export const VIEWS: readonly View[] = ['total', 'day', 'week', 'month']
+
+export const inView = (day: DayKey, view: View, today: DayKey): boolean => {
+  if (view === 'total') return true
+  const { from, to } = periodRange(view, today)
+  return day >= from && day <= to
+}
+
+export function periodTotal(totals: DayTotals, counterId: string, view: View, today: DayKey): number {
   let sum = 0
   for (const [day, value] of totals.get(counterId) ?? []) {
-    if (day >= from && day <= to) sum += Math.max(0, value)
+    if (inView(day, view, today)) sum += Math.max(0, value)
   }
   return sum
 }

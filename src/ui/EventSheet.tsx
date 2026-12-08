@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import * as repo from '../db/repo'
-import { toLocalIso } from '../domain/time'
+import { localDayKey, toLocalIso } from '../domain/time'
 import type { Counter, CountEvent } from '../domain/types'
 import { useI18n } from '../i18n'
 import { Sheet } from './components'
@@ -8,7 +8,14 @@ import { Sheet } from './components'
 const toInput = (iso: string) => iso.slice(0, 16)
 
 /** Backdate a count (no `event`) or edit an existing one. */
-export function EventSheet({ counter, event, onClose }: { counter: Counter; event?: CountEvent; onClose: () => void }) {
+type Props = {
+  counter: Counter
+  event?: CountEvent
+  onAdded: (day: string, amount: number) => void
+  onClose: () => void
+}
+
+export function EventSheet({ counter, event, onAdded, onClose }: Props) {
   const { t } = useI18n()
   const [now] = useState(() => toInput(toLocalIso(new Date())))
   const initial = event ? toInput(event.at) : now
@@ -25,6 +32,7 @@ export function EventSheet({ counter, event, onClose }: { counter: Counter; even
       await repo.updateEvent(event.id, at ? { at, note } : { note })
     } else {
       await repo.backdate(counter.id, date, Number(amount), note)
+      onAdded(localDayKey(date), Number(amount))
     }
     onClose()
   }

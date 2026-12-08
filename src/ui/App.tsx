@@ -3,8 +3,7 @@ import { Suspense, useEffect, useMemo, useState } from 'react'
 import { db } from '../db/db'
 import { isSample } from '../db/outbox'
 import { requestPersistence } from '../db/persist'
-import { dayTotals } from '../domain/aggregate'
-import type { Period } from '../domain/time'
+import { dayTotals, type View } from '../domain/aggregate'
 import type { Settings } from '../domain/types'
 import type { SyncState } from '../sync/engine'
 import { startAutoSync } from '../sync/scheduler'
@@ -16,7 +15,7 @@ import { CountContext, useCounting } from './counting'
 import { CounterDetail } from './CounterDetail'
 import { CounterForm } from './CounterForm'
 import { CounterList } from './CounterList'
-import { useMediaQuery, useRoute, useStored, useToday } from './hooks'
+import { useMediaQuery, useRoute, useToday } from './hooks'
 import { InsightsScreen } from './InsightsScreen'
 import { LegalScreen } from './LegalScreen'
 import { ReportScreen } from './ReportScreen'
@@ -36,7 +35,8 @@ export function App({ linkKey }: { linkKey: string | null }) {
   const [connectKey, setConnectKey] = useState(linkKey)
   const route = useRoute()
   const today = useToday()
-  const [period, setPeriod] = useStored<Period>('period', 'day')
+  // deliberately not remembered: every start shows the total
+  const [period, setPeriod] = useState<View>('total')
   const wide = useMediaQuery('(min-width: 1040px)')
 
   const settings: Settings = { lang: browserLang(), theme: 'system', weekStart: 1, ...data?.settings }
@@ -90,12 +90,12 @@ export function App({ linkKey }: { linkKey: string | null }) {
     screen = (
       <div className="split">
         <CounterList {...list} selected={counter.id} />
-        <CounterDetail key={counter.id} {...{ counter, events, totals, today, period }} panel />
+        <CounterDetail key={counter.id} {...{ counter, events, totals, today, period }} onPeriod={setPeriod} panel />
       </div>
     )
   } else if (counter) {
     fullscreen = true
-    screen = <CounterDetail key={counter.id} {...{ counter, events, totals, today, period }} />
+    screen = <CounterDetail key={counter.id} {...{ counter, events, totals, today, period }} onPeriod={setPeriod} />
   } else if (page === 'new') {
     fullscreen = true
     screen = <CounterForm key="new" categories={categories} />

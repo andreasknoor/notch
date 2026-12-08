@@ -266,5 +266,7 @@
   "kpi.averageSub": "ohne die laufende",
   "storage.persistent": "Speicher: dauerhaft. Der Browser löscht die Daten nicht von sich aus, wenn der Platz knapp wird.",
   "storage.evictable": "Der Browser kann die Daten bei Platzmangel löschen. Installiere die App oder sichere ab und zu ein Backup.",
-  "form.description": "Beschreibung (optional)"
+  "form.description": "Beschreibung (optional)",
+  "period.total": "Gesamt",
+  "detail.outside": "{amount} für den {date} gespeichert. Zählt nicht zu „{period}“."
 }

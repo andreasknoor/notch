@@ -60,7 +60,7 @@ type Settings = { lang: 'de' | 'en'; theme: 'system' | 'light' | 'dark'; weekSta
 ### Counting
 - List of all active counters, grouped by category (collapsible, with subtotal). Counters without a category are listed under "No category".
 - **One tap on a counter = +step.** A separate arrow opens the detail view.
-- Switch for the number shown: today / week / month.
+- Switch for the number shown: total / today / week / month, in the list and in the detail view. Every start of the app shows the total (8 Dec 2026). After backdating to a day outside the shown period, the detail view says so.
 - Brief visual feedback (animation), optionally a click sound. Vibration is not reliable on the iPhone.
 - Detail: large number, +1, −1, undo, backdate, note for the last count, recent counts, progress towards the goal.
 - Create counters, edit them (name, description, colour, category, step, goal), sort (drag and drop), archive, delete permanently from the archive.

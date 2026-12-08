@@ -1,20 +1,30 @@
 import { useState } from 'react'
 import * as repo from '../db/repo'
-import { byTimeDesc, dayValue, goalProgress, lastRecorded, periodTotal, type DayTotals } from '../domain/aggregate'
-import type { Period } from '../domain/time'
+import { byTimeDesc, dayValue, goalProgress, inView, lastRecorded, periodTotal, VIEWS, type DayTotals, type View } from '../domain/aggregate'
 import type { Counter, CountEvent } from '../domain/types'
 import { useI18n } from '../i18n'
-import { Icon } from './components'
+import { Icon, Segmented } from './components'
 import { EventSheet } from './EventSheet'
 import { useCount } from './counting'
 import { goBack, navigate, usePop } from './hooks'
 
 const PAGE = 20
 
-type Props = { counter: Counter; events: CountEvent[]; totals: DayTotals; today: string; period: Period; panel?: boolean }
+type Props = {
+  counter: Counter
+  events: CountEvent[]
+  totals: DayTotals
+  today: string
+  period: View
+  onPeriod: (period: View) => void
+  panel?: boolean
+}
 
-export function CounterDetail({ counter, events, totals, today, period, panel }: Props) {
-  const { t, num, signed, when } = useI18n()
+export function CounterDetail({ counter, events, totals, today, period, onPeriod, panel }: Props) {
+  const { t, num, signed, when, day } = useI18n()
+  /** a count just added that the number on screen does not include */
+  const [added, setAdded] = useState<{ day: string; amount: number }>()
+  const outside = added && !inView(added.day, period, today) ? added : undefined
   const [sheet, setSheet] = useState<{ event?: CountEvent }>()
   const [limit, setLimit] = useState(PAGE)
 
@@ -53,10 +63,19 @@ export function CounterDetail({ counter, events, totals, today, period, panel }:
           </button>
         </header>
 
-        <div className="detail-period">{t(`period.${period}`)}</div>
+        <Segmented
+          label={t('list.period')}
+          value={period}
+          onChange={onPeriod}
+          options={VIEWS.map((v) => ({ value: v, label: t(`period.${v}`) }))}
+        />
         <div ref={pop} className="detail-value" aria-live="polite">
           {num(value)}
         </div>
+        <p role="status" className="detail-notice">
+          {outside &&
+            t('detail.outside', { amount: signed(outside.amount), date: day(outside.day), period: t(`period.${period}`) })}
+        </p>
         {goal && (
           <div className="goal center">
             <span className="bar">
@@ -121,7 +140,14 @@ export function CounterDetail({ counter, events, totals, today, period, panel }:
           )}
         </section>
       </div>
-      {sheet && <EventSheet counter={counter} event={sheet.event} onClose={() => setSheet(undefined)} />}
+      {sheet && (
+        <EventSheet
+          counter={counter}
+          event={sheet.event}
+          onAdded={(day, amount) => setAdded({ day, amount })}
+          onClose={() => setSheet(undefined)}
+        />
+      )}
     </Root>
   )
 }

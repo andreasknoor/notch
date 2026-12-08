@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { TAGLINE } from '../brand'
-import { goalProgress, periodTotal, type DayTotals } from '../domain/aggregate'
-import type { Period } from '../domain/time'
+import { goalProgress, periodTotal, type DayTotals, VIEWS, type View } from '../domain/aggregate'
 import type { Category, Counter } from '../domain/types'
 import { useI18n } from '../i18n'
 import { Icon, Segmented } from './components'
@@ -16,8 +15,8 @@ type Props = {
   counters: Counter[]
   totals: DayTotals
   today: string
-  period: Period
-  onPeriod: (period: Period) => void
+  period: View
+  onPeriod: (period: View) => void
   /** counter whose detail panel is open beside the list */
   selected?: string
 }
@@ -72,7 +71,7 @@ export function CounterList({ categories, counters, totals, today, period, onPer
             label={t('list.period')}
             value={period}
             onChange={onPeriod}
-            options={(['day', 'week', 'month'] as const).map((p) => ({ value: p, label: t(`period.${p}`) }))}
+            options={VIEWS.map((p) => ({ value: p, label: t(`period.${p}`) }))}
           />
           {groups.map((group) => {
             const open = !collapsed.includes(group.id)

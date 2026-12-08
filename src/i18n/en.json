@@ -266,5 +266,7 @@
   "kpi.averageSub": "without the current one",
   "storage.persistent": "Storage: persistent. The browser will not remove the data on its own when space runs short.",
   "storage.evictable": "The browser may remove the data when space runs short. Install the app or save a backup now and then.",
-  "form.description": "Description (optional)"
+  "form.description": "Description (optional)",
+  "period.total": "Total",
+  "detail.outside": "{amount} saved for {date}. It is not part of “{period}”."
 }

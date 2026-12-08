@@ -180,7 +180,11 @@ button:disabled { cursor: default; opacity: 0.45; }
 .detail-head h1 { font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
 .round.on-color, .pill { background: rgba(0, 0, 0, 0.18); color: #fff; }
 .pill { min-height: 44px; padding: 0 16px; border-radius: 22px; font-size: 14px; font-weight: 600; }
-.detail-period { text-align: center; font-size: 13px; }
+.detail .segmented { align-self: center; width: 100%; max-width: 360px; background: rgba(0, 0, 0, 0.18); }
+.detail .segmented button { color: #fff; padding: 0 4px; }
+.detail .segmented button[aria-pressed='true'] { background: #fff; color: #16181d; }
+.detail-notice { text-align: center; font-size: 13px; line-height: 1.4; }
+.detail-notice:not(:empty) { margin-top: 8px; padding: 8px 12px; border-radius: 10px; background: rgba(0, 0, 0, 0.18); }
 .detail-value { text-align: center; font-size: 96px; font-weight: 300; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .detail-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 12px 0 16px; }
 .big-plus {

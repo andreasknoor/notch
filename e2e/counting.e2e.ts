@@ -67,3 +67,37 @@ test('shows an optional description below the name, which can be changed and rem
   await open(page)
   await expect(tile).not.toContainText('Prospects')
 })
+
+test('shows the total by default and says when a backdated count is outside the view', async ({ page }) => {
+  await open(page)
+  await addCounter(page, 'Calls')
+  await page.getByRole('button', { name: 'Details for Calls' }).click()
+  const value = page.locator('.detail-value')
+  const view = (name: string) => page.locator('.detail').getByRole('button', { name, exact: true })
+  await expect(view('Total')).toHaveAttribute('aria-pressed', 'true')
+
+  const backdate = async () => {
+    await page.getByRole('button', { name: 'Backdate' }).click()
+    await page.getByLabel('Date and time').fill('2020-03-05T10:00')
+    await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
+  }
+  await backdate()
+  await expect(value).toHaveText('1')
+  await expect(page.getByText('saved for')).toHaveCount(0)
+
+  await view('Today').click()
+  await expect(value).toHaveText('0')
+  await backdate()
+  await expect(page.getByText('+1 saved for Mar 5, 2020. It is not part of “Today”.')).toBeVisible()
+  await expectAccessible(page)
+  await view('Total').click()
+  await expect(value).toHaveText('2')
+
+  // the choice is not remembered: a new start shows the total again
+  await view('Week').click()
+  await open(page)
+  // only a reload is a new start; going to another hash is not
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Total', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expectValue(page, 'Calls', 2)
+})

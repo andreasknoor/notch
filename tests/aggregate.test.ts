@@ -51,3 +51,14 @@ describe('aggregation', () => {
     expect(lastRecorded([today, backdated, removed])).toBe(backdated)
   })
 })
+
+describe('total view', () => {
+  it('adds up every day, however long ago', () => {
+    const events = [
+      { counterId: 'a', delta: 2, at: '2020-01-01T10:00:00+01:00' },
+      { counterId: 'a', delta: 1, at: '2026-12-08T10:00:00+01:00' },
+    ] as CountEvent[]
+    expect(periodTotal(dayTotals(events), 'a', 'total', '2026-12-08')).toBe(3)
+    expect(periodTotal(dayTotals(events), 'a', 'day', '2026-12-08')).toBe(1)
+  })
+})
