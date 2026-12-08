@@ -18,11 +18,12 @@ export function AppBar({ current, hideTabsOnPhone }: { current: '' | 'stats' | '
   const { t, lang } = useI18n()
   return (
     <header className="appbar">
-      <span className="version">v{VERSION}</span>
       <button type="button" className="brand" aria-label={t('nav.home')} onClick={() => navigate('', true)}>
         <img src="/icon.svg" alt="" width="32" height="32" />
         <span className="brand-text">
-          Notch
+          <span className="wordmark">
+            Notch <span className="version">v{VERSION}</span>
+          </span>
           <span className="tagline" lang="en">
             {TAGLINE}
           </span>

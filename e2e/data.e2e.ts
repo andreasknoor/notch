@@ -107,8 +107,22 @@ test('asks for persistent storage once there is a counter and shows the answer',
   await expect(page.getByText('Storage: persistent')).toBeVisible()
 })
 
-test('shows the version above the logo', async ({ page }) => {
+test('shows the version next to the wordmark, on its baseline', async ({ page }) => {
   const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }
   await open(page)
-  await expect(page.locator('.appbar .version')).toHaveText(`v${version.split('.').slice(0, 2).join('.')}`)
+  await expect(page.locator('.appbar .wordmark .version')).toHaveText(`v${version.split('.').slice(0, 2).join('.')}`)
+  // an empty inline box sits on the baseline of the text it is put into
+  const [name, number] = await page.locator('.wordmark').evaluate((wordmark) =>
+    [wordmark, wordmark.querySelector('.version')!].map((element) => {
+      const probe = document.createElement('i')
+      probe.style.cssText = 'display:inline-block;width:0;height:0'
+      const line = document.createElement('span')
+      line.append(element === wordmark ? 'N' : 'v', probe)
+      element.append(line)
+      const bottom = probe.getBoundingClientRect().bottom
+      line.remove()
+      return bottom
+    }),
+  )
+  expect(Math.abs(name! - number!)).toBeLessThan(1.5)
 })
