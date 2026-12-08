@@ -70,7 +70,7 @@ type Settings = { lang: 'de' | 'en'; theme: 'system' | 'light' | 'dark'; weekSta
 - Views: bars per period (single or stacked), comparison with the previous period in %, totals per category, calendar heatmap per counter and a table of counters × periods.
 - KPIs: total, average per period, strongest period, change from the previous period, goal attainment.
 - On the phone the content is stacked, on the desktop it is a wide dashboard (see the prototype "Insights on desktop").
-- **Report view** (month or quarter), optimised for printing so it can be saved as a PDF via "Print". Meant for conversations at work.
+- **Report view** (month or quarter), optimised for printing so it can be saved as a PDF via "Print". Meant for conversations at work. iOS cannot print from a home screen app, so there the app creates the PDF itself and opens the share sheet (8 Dec 2026).
 
 ### Export and backup
 - CSV: one row per event (date, time, counter, category, delta, note) and an aggregated CSV of the selected range.

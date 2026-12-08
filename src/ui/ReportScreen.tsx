@@ -5,8 +5,13 @@ import { shiftPeriod, startOf } from '../domain/time'
 import type { Category, Counter } from '../domain/types'
 import { useI18n } from '../i18n'
 import { Icon, Segmented } from './components'
+import { saveFile } from './download'
 import { goBack } from './hooks'
 import { groupByCategory } from './insightsData'
+import { reportPdf } from './reportPdf'
+
+/** Only iOS sets this: in a home screen app, where window.print() does nothing. */
+const cannotPrint = () => (navigator as { standalone?: boolean }).standalone === true
 
 type Props = { categories: Category[]; counters: Counter[]; totals: DayTotals; today: string }
 
@@ -35,6 +40,25 @@ export function ReportScreen({ categories, counters, totals, today }: Props) {
   const total = periodComparison(totals, ids, type, start, today)
   const previousName = periodName(type, shiftPeriod(type, start, -1))
   const title = t('report.title', { period: periodName(type, start) })
+  const subtitle = total.partial
+    ? t('report.partial', {
+        current: dayRange(total.current.from, total.current.to),
+        previous: dayRange(total.previous.from, total.previous.to),
+      })
+    : t('report.compare', { period: previousName })
+  const columns = [periodLabel(type, start, today), periodLabel(type, shiftPeriod(type, start, -1), today)]
+
+  const sharePdf = () => {
+    const values = (r: typeof total) => [num(r.currentSum), num(r.previousSum), percent(r.change)]
+    const pdf = reportPdf({
+      title,
+      subtitle,
+      head: [t('csv.counter'), ...columns, 'Δ'],
+      groups: groups.map((g) => ({ name: g.name, rows: g.rows.map((r) => [r.counter.name, ...values(r)]) })),
+      total: [t('report.total'), ...values(total)],
+    })
+    saveFile(`notch-${type}-${start}.pdf`, pdf, 'application/pdf')
+  }
 
   // Browsers propose the document title as the PDF file name.
   useEffect(() => {
@@ -70,21 +94,14 @@ export function ReportScreen({ categories, counters, totals, today }: Props) {
             <option key={o} value={o}>{periodName(type, o)}</option>
           ))}
         </select>
-        <button type="button" className="button primary" onClick={() => window.print()}>
-          {t('report.print')}
+        <button type="button" className="button primary" onClick={cannotPrint() ? sharePdf : () => window.print()}>
+          {t(cannotPrint() ? 'report.pdf' : 'report.print')}
         </button>
       </div>
 
       <article className="card paper">
         <h1>{title}</h1>
-        <p className="muted">
-          {total.partial
-            ? t('report.partial', {
-                current: dayRange(total.current.from, total.current.to),
-                previous: dayRange(total.previous.from, total.previous.to),
-              })
-            : t('report.compare', { period: previousName })}
-        </p>
+        <p className="muted">{subtitle}</p>
         {total.currentSum === 0 && <p>{t('report.empty')}</p>}
         <div className="scroll" tabIndex={0} role="group" aria-label={title}>
           <table>
@@ -92,8 +109,8 @@ export function ReportScreen({ categories, counters, totals, today }: Props) {
               <tr>
                 <th scope="col">{t('csv.counter')}</th>
                 {/* short names keep all four columns visible on a phone */}
-                <th scope="col">{periodLabel(type, start, today)}</th>
-                <th scope="col">{periodLabel(type, shiftPeriod(type, start, -1), today)}</th>
+                <th scope="col">{columns[0]}</th>
+                <th scope="col">{columns[1]}</th>
                 <th scope="col">
                   <abbr title={t('report.change')}>Δ</abbr>
                 </th>

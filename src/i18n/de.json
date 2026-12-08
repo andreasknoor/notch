@@ -268,5 +268,6 @@
   "form.description": "Beschreibung (optional)",
   "period.total": "Gesamt",
   "detail.outside": "{amount} für den {date} gespeichert. Zählt nicht zu „{period}“.",
-  "insights.total": "Gesamt"
+  "insights.total": "Gesamt",
+  "report.pdf": "Als PDF speichern oder teilen"
 }

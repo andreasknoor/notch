@@ -268,5 +268,6 @@
   "form.description": "Description (optional)",
   "period.total": "Total",
   "detail.outside": "{amount} saved for {date}. It is not part of “{period}”.",
-  "insights.total": "Total"
+  "insights.total": "Total",
+  "report.pdf": "Save or share as PDF"
 }

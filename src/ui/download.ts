@@ -1,5 +1,5 @@
 /** On touch devices the share sheet is the reliable way to save a file (iOS home screen). */
-export function saveFile(name: string, content: string, type: string) {
+export function saveFile(name: string, content: BlobPart, type: string) {
   const file = new File([content], name, { type })
   if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
     navigator.share({ files: [file] }).catch((error: unknown) => {
