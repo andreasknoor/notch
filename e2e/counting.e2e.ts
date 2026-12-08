@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { addCounter, expectValue, open, tap } from './helpers'
+import { addCounter, expectAccessible, expectValue, open, tap } from './helpers'
 
 test('counts, undoes, backdates and keeps it all after a reload', async ({ page }) => {
   await open(page)
@@ -39,4 +39,31 @@ test('starts and counts without a network', async ({ page, context, browserName 
   await page.reload()
   await tap(page, 'Offline')
   await expectValue(page, 'Offline', 1)
+})
+
+test('shows an optional description below the name, which can be changed and removed', async ({ page }) => {
+  await open(page, '/#/new')
+  await page.getByLabel('Name', { exact: true }).fill('Interviews')
+  await page.getByLabel('Description (optional)').fill('Only with paying customers')
+  await page.getByRole('button', { name: 'Save' }).click()
+  const tile = page.getByRole('button', { name: /^Interviews: \+/ })
+  await expect(tile).toContainText('Only with paying customers')
+  await expect(tile).toHaveAccessibleDescription('Only with paying customers')
+  await expectAccessible(page)
+
+  const edit = async (value: string) => {
+    await page.getByRole('button', { name: 'Details for Interviews' }).click()
+    await page.getByRole('button', { name: 'Edit' }).click()
+    await page.getByLabel('Description (optional)').fill(value)
+    await page.getByRole('button', { name: 'Save' }).click()
+    // saving goes back on its own; navigating before that would race with it
+    await expect(page.getByLabel('Description (optional)')).toHaveCount(0)
+  }
+  await edit('Prospects count too')
+  await expect(page.getByText('Prospects count too').first()).toBeVisible()
+  await open(page)
+  await expect(tile).toContainText('Prospects count too')
+  await edit('')
+  await open(page)
+  await expect(tile).not.toContainText('Prospects')
 })

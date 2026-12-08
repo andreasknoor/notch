@@ -11,6 +11,8 @@ export type GoalPeriod = 'day' | 'week' | 'month'
 export type Counter = {
   id: string
   name: string
+  /** shown in small print below the name */
+  description?: string
   color: string
   categoryId?: string
   step: number

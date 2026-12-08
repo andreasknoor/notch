@@ -44,7 +44,10 @@ export function CounterDetail({ counter, events, totals, today, period, panel }:
           >
             <Icon name={panel ? 'close' : 'left'} size={18} />
           </button>
-          <h1>{counter.name}</h1>
+          <div className="detail-title">
+            <h1>{counter.name}</h1>
+            {counter.description && <p className="counter-about">{counter.description}</p>}
+          </div>
           <button type="button" className="pill" onClick={() => navigate(`counter/${counter.id}/edit`)}>
             {t('detail.edit')}
           </button>

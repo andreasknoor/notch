@@ -161,6 +161,9 @@ button:disabled { cursor: default; opacity: 0.45; }
 .counter-tap:active { background: rgba(0, 0, 0, 0.12); }
 .counter-info { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .counter-name { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+/* full white: anything fainter would miss the contrast requirement */
+.counter-about { font-size: 12px; font-weight: 400; line-height: 1.35; overflow-wrap: anywhere; }
+.counter-info .counter-about { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: -4px; }
 .counter-value { font-size: 44px; font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; }
 .counter-open { width: 48px; flex: none; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.14); }
 .goal { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 500; }
@@ -173,7 +176,8 @@ button:disabled { cursor: default; opacity: 0.45; }
 .detail-inner { max-width: 528px; margin: 0 auto; display: flex; flex-direction: column; }
 .detail :focus-visible { outline-color: #fff; }
 .detail-head { display: flex; align-items: center; gap: 8px; padding: 16px 0 8px; }
-.detail-head h1 { flex: 1; min-width: 0; font-size: 18px; font-weight: 600; text-align: center; overflow-wrap: anywhere; }
+.detail-title { flex: 1; min-width: 0; text-align: center; }
+.detail-head h1 { font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
 .round.on-color, .pill { background: rgba(0, 0, 0, 0.18); color: #fff; }
 .pill { min-height: 44px; padding: 0 16px; border-radius: 22px; font-size: 14px; font-weight: 600; }
 .detail-period { text-align: center; font-size: 13px; }

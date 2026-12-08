@@ -30,7 +30,7 @@ const nextOrder = (items: { order: number }[]) => items.reduce((max, i) => Math.
 
 // Counters
 
-export type CounterInput = Pick<Counter, 'name' | 'color' | 'categoryId' | 'step' | 'goal'>
+export type CounterInput = Pick<Counter, 'name' | 'description' | 'color' | 'categoryId' | 'step' | 'goal'>
 
 export const createCounter = (input: CounterInput) =>
   write(async () => {
@@ -55,7 +55,7 @@ export const purgeCounter = (id: string) =>
     const counter = await db.counters.get(id)
     if (!counter?.archived) return
     const updatedAt = await stamp()
-    await db.counters.put({ ...counter, name: '', categoryId: undefined, goal: undefined, deleted: true, updatedAt })
+    await db.counters.put({ ...counter, name: '', description: undefined, categoryId: undefined, goal: undefined, deleted: true, updatedAt })
     const own = db.events.where('counterId').equals(id)
     const eventIds = await own.primaryKeys()
     await own.modify((e) => {

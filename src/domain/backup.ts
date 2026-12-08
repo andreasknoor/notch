@@ -42,6 +42,7 @@ const isGoal = (g: unknown) =>
 const isCounter = (r: unknown) =>
   isRecord(r) &&
   isText(r.name) &&
+  optional(r.description, isText) &&
   isText(r.color) &&
   /^#[0-9a-f]{6}$/i.test(r.color) &&
   optional(r.categoryId, isId) &&

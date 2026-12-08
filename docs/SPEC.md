@@ -25,6 +25,7 @@ type Category = { id: string; name: string; order: number; updatedAt: string; de
 type Counter = {
   id: string            // UUID
   name: string
+  description?: string  // optional, shown in small print below the name
   color: string         // from a fixed, contrast-checked palette
   categoryId?: string   // optional, at most one category
   step: number          // default 1
@@ -62,7 +63,7 @@ type Settings = { lang: 'de' | 'en'; theme: 'system' | 'light' | 'dark'; weekSta
 - Switch for the number shown: today / week / month.
 - Brief visual feedback (animation), optionally a click sound. Vibration is not reliable on the iPhone.
 - Detail: large number, +1, −1, undo, backdate, note for the last count, recent counts, progress towards the goal.
-- Create counters, edit them (name, colour, category, step, goal), sort (drag and drop), archive, delete permanently from the archive.
+- Create counters, edit them (name, description, colour, category, step, goal), sort (drag and drop), archive, delete permanently from the archive.
 
 ### Insights
 - Ranges: week, month, quarter, year and a custom range.

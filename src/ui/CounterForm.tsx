@@ -11,6 +11,7 @@ const NEW = '__new__'
 export function CounterForm({ counter, categories }: { counter?: Counter; categories: Category[] }) {
   const { t } = useI18n()
   const [name, setName] = useState(counter?.name ?? '')
+  const [description, setDescription] = useState(counter?.description ?? '')
   const [color, setColor] = useState<string>(counter?.color ?? PALETTE[0].value)
   const [categoryId, setCategoryId] = useState(counter?.categoryId ?? '')
   const [categoryName, setCategoryName] = useState('')
@@ -33,6 +34,7 @@ export function CounterForm({ counter, categories }: { counter?: Counter; catego
     }
     const input = {
       name: name.trim(),
+      description: description.trim() || undefined,
       color,
       categoryId: category,
       step: Number(step),
@@ -56,6 +58,11 @@ export function CounterForm({ counter, categories }: { counter?: Counter; catego
         <label>
           {t('form.name')}
           <input required maxLength={80} autoFocus={!counter} value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
+
+        <label>
+          {t('form.description')}
+          <input maxLength={120} value={description} onChange={(e) => setDescription(e.target.value)} />
         </label>
 
         <fieldset>

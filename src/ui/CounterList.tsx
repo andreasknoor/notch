@@ -124,10 +124,16 @@ function CounterRow({ counter, totals, today, period, selected }: RowProps) {
         type="button"
         className="counter-tap"
         aria-label={t('list.add', { name: counter.name, step: counter.step, value })}
+        aria-describedby={counter.description ? `about-${counter.id}` : undefined}
         onClick={() => count(counter)}
       >
         <span className="counter-info">
           <span className="counter-name">{counter.name}</span>
+          {counter.description && (
+            <span id={`about-${counter.id}`} className="counter-about">
+              {counter.description}
+            </span>
+          )}
           {goal && (
             <span className="goal">
               <span className="bar">

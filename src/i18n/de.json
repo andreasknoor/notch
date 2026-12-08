@@ -265,5 +265,6 @@
   "privacy.date": "Stand: 8. Dezember 2026",
   "kpi.averageSub": "ohne die laufende",
   "storage.persistent": "Speicher: dauerhaft. Der Browser löscht die Daten nicht von sich aus, wenn der Platz knapp wird.",
-  "storage.evictable": "Der Browser kann die Daten bei Platzmangel löschen. Installiere die App oder sichere ab und zu ein Backup."
+  "storage.evictable": "Der Browser kann die Daten bei Platzmangel löschen. Installiere die App oder sichere ab und zu ein Backup.",
+  "form.description": "Beschreibung (optional)"
 }
