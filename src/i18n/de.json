@@ -218,5 +218,6 @@
   "import.invalid": "Diese Datei ist kein gültiges Notch-Backup. Es wurde nichts geändert.",
   "import.done": "Import abgeschlossen. Übernommene Einträge: {count}.",
   "import.nothing": "Nichts zu übernehmen: Alles aus dem Backup ist schon vorhanden oder neuer.",
-  "sync.error.daily": "Das Tageslimit des Sync-Servers ist erreicht. Deine Daten bleiben auf diesem Gerät und werden ab morgen wieder gesendet."
+  "sync.error.daily": "Das Tageslimit des Sync-Servers ist erreicht. Deine Daten bleiben auf diesem Gerät und werden ab morgen wieder gesendet.",
+  "app.tagline": "Zähl, was zählt."
 }

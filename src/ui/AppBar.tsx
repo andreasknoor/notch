@@ -18,8 +18,11 @@ export function AppBar({ current, hideTabsOnPhone }: { current: '' | 'stats' | '
   return (
     <header className="appbar">
       <button type="button" className="brand" aria-label={t('nav.home')} onClick={() => navigate('', true)}>
-        <img src="/icon.svg" alt="" width="28" height="28" />
-        Notch
+        <img src="/icon.svg" alt="" width="32" height="32" />
+        <span className="brand-text">
+          Notch
+          <span className="tagline">{t('app.tagline')}</span>
+        </span>
       </button>
       <nav className={hideTabsOnPhone ? 'nav hide-on-phone' : 'nav'}>
         {ITEMS.map(([path, label]) => (

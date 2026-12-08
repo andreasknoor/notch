@@ -13,7 +13,7 @@ export default defineConfig({
       manifest: {
         name: 'Notch',
         short_name: 'Notch',
-        description: 'Count what matters at work. Local, free, no ads.',
+        description: 'Count what matters. Free, local, no ads.',
         lang: 'en',
         start_url: '/',
         display: 'standalone',
