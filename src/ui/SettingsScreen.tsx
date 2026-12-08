@@ -1,0 +1,194 @@
+import { useState, type FormEvent } from 'react'
+import * as repo from '../db/repo'
+import { createBackup } from '../domain/backup'
+import { eventsCsv } from '../domain/csv'
+import { localDayKey } from '../domain/time'
+import type { Category, Counter, CountEvent, Settings } from '../domain/types'
+import { useI18n } from '../i18n'
+import { ConfirmSheet, Icon, Segmented } from './components'
+import { DemoCard } from './devTools'
+import { saveFile } from './download'
+import { SyncCard } from './SyncCard'
+import type { SyncState } from '../sync/engine'
+
+export type RawData = { categories: Category[]; counters: Counter[]; events: CountEvent[] }
+
+type Props = { data: RawData; settings: Settings; sync?: SyncState; pending: number }
+
+export function SettingsScreen({ data, settings, sync, pending }: Props) {
+  const { t, lang } = useI18n()
+  const categories = data.categories.filter((c) => !c.deleted).sort((a, b) => a.order - b.order)
+  const archived = data.counters.filter((c) => c.archived && !c.deleted)
+  const [purge, setPurge] = useState<Counter>()
+  const [remove, setRemove] = useState<Category>()
+
+  const fileName = (extension: string) => `notch-${localDayKey(new Date())}.${extension}`
+  const exportCsv = () => {
+    const headers = [t('csv.date'), t('csv.time'), t('csv.counter'), t('csv.category'), t('csv.delta'), t('csv.note')] as const
+    // The BOM makes Excel read the file as UTF-8.
+    saveFile(fileName('csv'), '﻿' + eventsCsv(data, [...headers], lang), 'text/csv')
+  }
+  const exportJson = () =>
+    saveFile(fileName('json'), JSON.stringify(
+        createBackup(
+          {
+            categories: data.categories,
+            counters: data.counters,
+            events: data.events,
+            settings: { lang: settings.lang, theme: settings.theme, weekStart: 1 },
+          },
+          new Date(),
+        ),
+        null,
+        2,
+      ), 'application/json')
+
+  return (
+    <main className="screen full">
+      <header className="screen-head">
+        <h1>{t('settings.title')}</h1>
+      </header>
+
+      <div className="cards">
+        <SyncCard sync={sync} pending={pending} />
+
+        <section className="card">
+          <h2>{t('settings.language')}</h2>
+          <Segmented
+            label={t('settings.language')}
+            value={lang}
+            onChange={(value) => void repo.saveSettings({ lang: value })}
+            options={[
+              { value: 'de', label: 'Deutsch' },
+              { value: 'en', label: 'English' },
+            ]}
+          />
+          <h2>{t('settings.theme')}</h2>
+          <Segmented
+            label={t('settings.theme')}
+            value={settings.theme}
+            onChange={(theme) => void repo.saveSettings({ theme })}
+            options={(['system', 'light', 'dark'] as const).map((v) => ({ value: v, label: t(`theme.${v}`) }))}
+          />
+        </section>
+
+        <section className="card">
+          <h2>{t('settings.categories')}</h2>
+          {categories.map((category) => (
+            <CategoryRow key={`${category.id}:${category.name}`} category={category} onDelete={() => setRemove(category)} />
+          ))}
+          <AddCategory />
+        </section>
+
+        <section className="card">
+          <h2>{t('settings.archive')}</h2>
+          {archived.length === 0 && <p className="muted">{t('settings.archiveEmpty')}</p>}
+          {archived.map((counter) => (
+            <div key={counter.id} className="archived">
+              <span className="dot" style={{ background: counter.color }} />
+              <span className="archived-name">{counter.name}</span>
+              <button type="button" className="button" onClick={() => void repo.updateCounter(counter.id, { archived: false })}>
+                {t('settings.restore')}
+              </button>
+              <button type="button" className="button danger" onClick={() => setPurge(counter)}>
+                {t('settings.purge')}
+              </button>
+            </div>
+          ))}
+        </section>
+
+        <section className="card">
+          <h2>{t('settings.data')}</h2>
+          <p className="muted">{t('settings.dataText')}</p>
+          <div className="button-row">
+            <button type="button" className="button" onClick={exportCsv}>
+              {t('settings.exportCsv')}
+            </button>
+            <button type="button" className="button" onClick={exportJson}>
+              {t('settings.exportJson')}
+            </button>
+          </div>
+        </section>
+        {DemoCard && <DemoCard loaded={data.counters.some((c) => c.id.startsWith('demo-'))} />}
+      </div>
+
+      {purge && (
+        <ConfirmSheet
+          title={t('settings.purge')}
+          text={t('settings.purgeConfirm', { name: purge.name })}
+          confirm={t('settings.purge')}
+          onConfirm={() => void repo.purgeCounter(purge.id)}
+          onClose={() => setPurge(undefined)}
+        />
+      )}
+      {remove && (
+        <ConfirmSheet
+          title={t('common.delete')}
+          text={t('settings.categoryConfirm', { name: remove.name })}
+          confirm={t('common.delete')}
+          onConfirm={() => void repo.deleteCategory(remove)}
+          onClose={() => setRemove(undefined)}
+        />
+      )}
+    </main>
+  )
+}
+
+function CategoryRow({ category, onDelete }: { category: Category; onDelete: () => void }) {
+  const { t } = useI18n()
+  const [name, setName] = useState(category.name)
+  const save = () => {
+    if (!name.trim()) setName(category.name)
+    else if (name.trim() !== category.name) void repo.renameCategory(category.id, name)
+  }
+  return (
+    <form
+      className="inline-form"
+      onSubmit={(e) => {
+        e.preventDefault()
+        save()
+      }}
+    >
+      <input
+        aria-label={t('settings.categoryName', { name: category.name })}
+        maxLength={60}
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        onBlur={save}
+      />
+      <button
+        type="button"
+        className="icon-button"
+        aria-label={t('settings.categoryDelete', { name: category.name })}
+        onClick={onDelete}
+      >
+        <Icon name="close" />
+      </button>
+    </form>
+  )
+}
+
+function AddCategory() {
+  const { t } = useI18n()
+  const [name, setName] = useState('')
+  const add = (e: FormEvent) => {
+    e.preventDefault()
+    if (!name.trim()) return
+    void repo.createCategory(name)
+    setName('')
+  }
+  return (
+    <form className="inline-form" onSubmit={add}>
+      <input
+        aria-label={t('settings.categoryAdd')}
+        placeholder={t('settings.categoryAdd')}
+        maxLength={60}
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+      />
+      <button type="submit" className="button" disabled={!name.trim()}>
+        {t('common.add')}
+      </button>
+    </form>
+  )
+}

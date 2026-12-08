@@ -1,0 +1,44 @@
+import * as repo from '../db/repo'
+import { useI18n } from '../i18n'
+import { Icon } from './components'
+import { navigate } from './hooks'
+
+const ITEMS = [
+  ['', 'nav.counters'],
+  ['stats', 'nav.insights'],
+  ['settings', 'nav.settings'],
+] as const
+
+/**
+ * Header with logo and language switch on every screen. The navigation is a bottom
+ * tab bar on phones and part of the header on wider screens.
+ */
+export function AppBar({ current, hideTabsOnPhone }: { current: '' | 'stats' | 'settings'; hideTabsOnPhone: boolean }) {
+  const { t, lang } = useI18n()
+  return (
+    <header className="appbar">
+      <button type="button" className="brand" aria-label={t('nav.home')} onClick={() => navigate('', true)}>
+        <img src="/icon.svg" alt="" width="28" height="28" />
+        Notch
+      </button>
+      <nav className={hideTabsOnPhone ? 'nav hide-on-phone' : 'nav'}>
+        {ITEMS.map(([path, label]) => (
+          <button key={path} type="button" aria-current={current === path ? 'page' : undefined} onClick={() => navigate(path, true)}>
+            {t(label)}
+          </button>
+        ))}
+      </nav>
+      <button
+        type="button"
+        className="round lang"
+        aria-label={t('list.switchLang')}
+        onClick={() => void repo.saveSettings({ lang: lang === 'de' ? 'en' : 'de' })}
+      >
+        {t('list.langShort')}
+      </button>
+      <button type="button" className="button primary nav-new" onClick={() => navigate('new')}>
+        <Icon name="plus" /> {t('list.new')}
+      </button>
+    </header>
+  )
+}

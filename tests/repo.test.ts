@@ -1,0 +1,62 @@
+import 'fake-indexeddb/auto'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { db } from '../src/db/db'
+import * as repo from '../src/db/repo'
+import { dayTotals, periodTotal } from '../src/domain/aggregate'
+import { localDayKey } from '../src/domain/time'
+
+const today = () => localDayKey(new Date())
+const total = async (id: string) => periodTotal(dayTotals(await db.events.toArray()), id, 'day', today())
+const newCounter = (step = 1, categoryId?: string) =>
+  repo.createCounter({ name: 'Interviews', color: '#2563EB', step, categoryId })
+
+beforeEach(async () => {
+  await Promise.all(db.tables.map((t) => t.clear()))
+})
+
+describe('repository', () => {
+  it('counts by step, decrements by one and never below zero', async () => {
+    const id = await newCounter(3)
+    await repo.decrement(id)
+    expect(await db.events.count()).toBe(0)
+    await repo.count(id)
+    await repo.decrement(id)
+    expect(await total(id)).toBe(2)
+  })
+
+  it('undo removes the last recorded count, leaving a deletion marker', async () => {
+    const id = await newCounter()
+    await repo.count(id)
+    await repo.backdate(id, new Date(2020, 0, 1), 1)
+    await repo.undo(id)
+    expect(await total(id)).toBe(1)
+    expect(await db.events.count()).toBe(2)
+  })
+
+  it('stamps every change with a growing HLC', async () => {
+    const id = await newCounter()
+    const before = (await db.counters.get(id))!.updatedAt
+    await repo.updateCounter(id, { archived: true })
+    expect((await db.counters.get(id))!.updatedAt > before).toBe(true)
+  })
+
+  it('purges only archived counters and strips their content', async () => {
+    const id = await newCounter()
+    await repo.backdate(id, new Date(), 1, 'secret')
+    await repo.purgeCounter(id)
+    expect((await db.counters.get(id))!.deleted).toBeUndefined()
+    await repo.updateCounter(id, { archived: true })
+    await repo.purgeCounter(id)
+    expect(await db.counters.get(id)).toMatchObject({ deleted: true, name: '' })
+    const [event] = await db.events.toArray()
+    expect(event).toMatchObject({ deleted: true })
+    expect(event!.note).toBeUndefined()
+  })
+
+  it('moves counters to "no category" when their category is deleted', async () => {
+    const categoryId = await repo.createCategory('Work')
+    const id = await newCounter(1, categoryId)
+    await repo.deleteCategory((await db.categories.get(categoryId))!)
+    expect((await db.counters.get(id))!.categoryId).toBeUndefined()
+  })
+})

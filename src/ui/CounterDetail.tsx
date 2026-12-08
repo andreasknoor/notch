@@ -1,0 +1,148 @@
+import { useState } from 'react'
+import * as repo from '../db/repo'
+import { byTimeDesc, dayValue, goalProgress, lastRecorded, periodTotal, type DayTotals } from '../domain/aggregate'
+import type { Period } from '../domain/time'
+import type { Counter, CountEvent } from '../domain/types'
+import { useI18n } from '../i18n'
+import { Icon } from './components'
+import { EventSheet } from './EventSheet'
+import { goBack, navigate, usePop } from './hooks'
+
+const PAGE = 20
+
+type Props = { counter: Counter; events: CountEvent[]; totals: DayTotals; today: string; period: Period; panel?: boolean }
+
+export function CounterDetail({ counter, events, totals, today, period, panel }: Props) {
+  const { t, num, signed, when } = useI18n()
+  const [sheet, setSheet] = useState<{ event?: CountEvent }>()
+  const [limit, setLimit] = useState(PAGE)
+
+  const own = events.filter((e) => e.counterId === counter.id).sort(byTimeDesc)
+  const last = lastRecorded(own)
+  const value = periodTotal(totals, counter.id, period, today)
+  const goal = goalProgress(totals, counter, today)
+  const pop = usePop<HTMLDivElement>(value)
+
+  const Root = panel ? 'aside' : 'main'
+
+  return (
+    <Root
+      className={panel ? 'detail panel' : 'detail'}
+      style={{ background: counter.color, color: '#fff' }}
+      aria-label={panel ? counter.name : undefined}
+      onKeyDown={panel ? (e) => e.key === 'Escape' && !sheet && goBack() : undefined}
+    >
+      <div className="detail-inner">
+        <header className="detail-head">
+          <button
+            type="button"
+            className="round on-color"
+            aria-label={panel ? t('common.close') : t('common.back')}
+            onClick={() => goBack()}
+          >
+            <Icon name={panel ? 'close' : 'left'} size={18} />
+          </button>
+          <h1>{counter.name}</h1>
+          <button type="button" className="pill" onClick={() => navigate(`counter/${counter.id}/edit`)}>
+            {t('detail.edit')}
+          </button>
+        </header>
+
+        <div className="detail-period">{t(`period.${period}`)}</div>
+        <div ref={pop} className="detail-value" aria-live="polite">
+          {num(value)}
+        </div>
+        {goal && (
+          <div className="goal center">
+            <span className="bar">
+              <span style={{ width: `${goal.percent}%` }} />
+            </span>
+            {t(`goal.${goal.period}`, { value: goal.value, target: goal.target })}
+          </div>
+        )}
+
+        <div className="detail-actions">
+          <button type="button" className="pill" disabled={!last} onClick={() => void repo.undo(counter.id)}>
+            {t('detail.undo')}
+          </button>
+          <button
+            type="button"
+            className="pill"
+            aria-label={t('detail.minus')}
+            disabled={dayValue(totals, counter.id, today) === 0}
+            onClick={() => void repo.decrement(counter.id)}
+          >
+            −1
+          </button>
+          <button type="button" className="pill" onClick={() => setSheet({})}>
+            {t('detail.backdate')}
+          </button>
+        </div>
+
+        <button
+          type="button"
+          className="big-plus"
+          style={{ color: counter.color }}
+          aria-label={t('detail.add', { step: counter.step })}
+          onClick={() => void repo.count(counter.id)}
+        >
+          +{num(counter.step)}
+        </button>
+
+        {last && <NoteForm key={last.id} event={last} />}
+
+        <section className="history">
+          <h2>{t('detail.recent')}</h2>
+          {own.length === 0 && <p>{t('detail.noEvents')}</p>}
+          <ul>
+            {own.slice(0, limit).map((e) => (
+              <li key={e.id}>
+                <button
+                  type="button"
+                  aria-label={t('event.entry', { date: when(e.at), delta: signed(e.delta) })}
+                  onClick={() => setSheet({ event: e })}
+                >
+                  <span>{when(e.at)}</span>
+                  <span className="history-note">{e.note}</span>
+                  <strong>{signed(e.delta)}</strong>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {own.length > limit && (
+            <button type="button" className="pill" onClick={() => setLimit(limit + PAGE)}>
+              {t('detail.more')}
+            </button>
+          )}
+        </section>
+      </div>
+      {sheet && <EventSheet counter={counter} event={sheet.event} onClose={() => setSheet(undefined)} />}
+    </Root>
+  )
+}
+
+function NoteForm({ event }: { event: CountEvent }) {
+  const { t } = useI18n()
+  const [note, setNote] = useState(event.note ?? '')
+  const unchanged = note.trim() === (event.note ?? '')
+  return (
+    <form
+      className="note-form"
+      onSubmit={(e) => {
+        e.preventDefault()
+        void repo.updateEvent(event.id, { note })
+      }}
+    >
+      <input
+        aria-label={t('detail.note')}
+        placeholder={t('detail.note')}
+        maxLength={500}
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+      />
+      <button type="submit" className="button primary" disabled={unchanged}>
+        {t('common.save')}
+      </button>
+    </form>
+  )
+}

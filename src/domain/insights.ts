@@ -1,0 +1,185 @@
+/** All numbers of the insights and report screens. Pure functions over the day totals. */
+import type { DayTotals } from './aggregate'
+import { addDays, daysBetween, periodRange, shiftPeriod, startOf, type DayKey, type Granularity } from './time'
+import type { Counter } from './types'
+
+export type Mode = 'week' | 'month' | 'quarter' | 'year' | 'free'
+export type Range = { from: DayKey; to: DayKey }
+
+const BUCKETS = { week: 12, month: 12, quarter: 12, year: 5 } as const
+
+/** Sum over a range; each day counts at least zero. */
+export function rangeSum(totals: DayTotals, ids: readonly string[], { from, to }: Range): number {
+  let sum = 0
+  for (const id of ids) {
+    for (const [day, value] of totals.get(id) ?? []) {
+      if (day >= from && day <= to && value > 0) sum += value
+    }
+  }
+  return sum
+}
+
+export function firstDay(totals: DayTotals, ids: readonly string[]): DayKey | undefined {
+  let first: DayKey | undefined
+  for (const id of ids) {
+    for (const [day, value] of totals.get(id) ?? []) {
+      if (value > 0 && (!first || day < first)) first = day
+    }
+  }
+  return first
+}
+
+/** The periods covering a range, clipped to it. */
+export function buckets(granularity: Granularity, range: Range): Range[] {
+  const result: Range[] = []
+  for (let start = startOf(granularity, range.from); start <= range.to; start = shiftPeriod(granularity, start, 1)) {
+    const { to } = periodRange(granularity, start)
+    result.push({ from: start < range.from ? range.from : start, to: to > range.to ? range.to : to })
+  }
+  return result
+}
+
+export function freeGranularity({ from, to }: Range): Granularity {
+  const days = daysBetween(from, to) + 1
+  if (days <= 31) return 'day'
+  if (days <= 182) return 'week'
+  if (days <= 1096) return 'month'
+  return 'quarter'
+}
+
+export type Comparison = {
+  current: Range
+  previous: Range
+  currentSum: number
+  previousSum: number
+  /** relative change, null if there is nothing to compare with */
+  change: number | null
+  /** the current period is still running, so the previous one is cut at the same point */
+  partial: boolean
+}
+
+function compare(totals: DayTotals, ids: readonly string[], current: Range, previous: Range, partial: boolean): Comparison {
+  const currentSum = rangeSum(totals, ids, current)
+  const previousSum = rangeSum(totals, ids, previous)
+  const change = previousSum > 0 ? (currentSum - previousSum) / previousSum : null
+  return { current, previous, currentSum, previousSum, change, partial }
+}
+
+/** The calendar period containing `day` against the one before, like for like while it runs. */
+export function periodComparison(
+  totals: DayTotals,
+  ids: readonly string[],
+  granularity: Granularity,
+  day: DayKey,
+  today: DayKey,
+): Comparison {
+  const current = periodRange(granularity, day)
+  const previous = periodRange(granularity, shiftPeriod(granularity, day, -1))
+  const partial = today >= current.from && today < current.to
+  if (partial) {
+    const sameDay = addDays(previous.from, daysBetween(current.from, today))
+    current.to = today
+    if (sameDay < previous.to) previous.to = sameDay
+  }
+  return compare(totals, ids, current, previous, partial)
+}
+
+export type Analysis = {
+  range: Range
+  granularity: Granularity
+  buckets: Range[]
+  rows: { id: string; values: number[]; sum: number }[]
+  totals: number[]
+  sum: number
+  average: number
+  /** index of the strongest period, -1 if nothing was counted */
+  best: number
+  comparison: Comparison
+}
+
+export function analyze(
+  totals: DayTotals,
+  ids: readonly string[],
+  mode: Mode,
+  today: DayKey,
+  free?: Range,
+): Analysis {
+  let range: Range
+  let granularity: Granularity
+  if (mode === 'free' && free) {
+    range = free.from <= free.to ? { ...free } : { from: free.to, to: free.from }
+    granularity = freeGranularity(range)
+  } else {
+    granularity = mode === 'free' ? 'week' : mode
+    const count = mode === 'free' ? BUCKETS.week : BUCKETS[mode]
+    range = { from: shiftPeriod(granularity, today, 1 - count), to: periodRange(granularity, today).to }
+  }
+
+  const periods = buckets(granularity, range)
+  const rows = ids.map((id) => {
+    const values = periods.map((p) => rangeSum(totals, [id], p))
+    return { id, values, sum: values.reduce((a, b) => a + b, 0) }
+  })
+  const sums = periods.map((_, i) => rows.reduce((a, row) => a + row.values[i]!, 0))
+  const sum = sums.reduce((a, b) => a + b, 0)
+
+  const first = firstDay(totals, ids)
+  const active = first ? periods.filter((p) => p.to >= first && p.from <= today).length : 0
+
+  let comparison: Comparison
+  if (mode === 'free') {
+    const partial = today >= range.from && today < range.to
+    const current = { from: range.from, to: partial ? today : range.to }
+    const length = daysBetween(current.from, current.to)
+    const previousTo = addDays(current.from, -1)
+    comparison = compare(totals, ids, current, { from: addDays(previousTo, -length), to: previousTo }, partial)
+  } else {
+    comparison = periodComparison(totals, ids, granularity, today, today)
+  }
+
+  return {
+    range,
+    granularity,
+    buckets: periods,
+    rows,
+    totals: sums,
+    sum,
+    average: active ? sum / active : 0,
+    best: sum > 0 ? sums.indexOf(Math.max(...sums)) : -1,
+    comparison,
+  }
+}
+
+/**
+ * How many goal periods inside the range were reached. Periods start with the first count;
+ * a running period only counts once its target is met.
+ */
+export function goalAttainment(totals: DayTotals, counters: readonly Counter[], range: Range, today: DayKey) {
+  let reached = 0
+  let total = 0
+  for (const counter of counters) {
+    const first = firstDay(totals, [counter.id])
+    if (!counter.goal || !first) continue
+    const { period, target } = counter.goal
+    for (let start = startOf(period, range.from); start <= range.to; start = shiftPeriod(period, start, 1)) {
+      const span = periodRange(period, start)
+      if (span.from < range.from || span.to > range.to || span.to < first || span.from > today) continue
+      const met = rangeSum(totals, [counter.id], span) >= target
+      if (span.to >= today && !met) continue
+      total++
+      if (met) reached++
+    }
+  }
+  return { reached, total }
+}
+
+/** 53 calendar weeks (Monday first) ending with the week of `to`; level 0–3 relative to the busiest day. */
+export function heatmap(totals: DayTotals, ids: readonly string[], to: DayKey) {
+  const start = addDays(startOf('week', to), -52 * 7)
+  const days = Array.from({ length: 53 * 7 }, (_, i) => {
+    const day = addDays(start, i)
+    return { day, value: day > to ? null : rangeSum(totals, ids, { from: day, to: day }) }
+  })
+  const max = Math.max(1, ...days.map((d) => d.value ?? 0))
+  return days.map((d) => ({ ...d, level: d.value ? Math.ceil((d.value / max) * 3) : 0 }))
+}

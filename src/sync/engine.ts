@@ -1,0 +1,111 @@
+/** One sync run: send the outbox, merge what is new. */
+import { db, type OutboxEntry } from '../db/db'
+import { LIMITS, type Change } from '../domain/protocol'
+import { postSync, SyncFailure, type SyncErrorCode } from './api'
+import { applyRemote, toChanges } from './records'
+
+export type SyncState = {
+  key: string
+  cursor: number
+  /** the account still has to be created on the server */
+  create?: boolean
+  /** the user confirmed having stored the key */
+  keySaved?: boolean
+  lastSyncAt?: number
+  lastPushAt?: number
+  lastAttemptAt?: number
+  lastChangeAt?: number
+  error?: SyncErrorCode
+}
+
+export const TABLES = () => [db.categories, db.counters, db.events, db.meta, db.outbox]
+
+export const getSyncState = async () => (await db.meta.get('sync'))?.value as SyncState | undefined
+
+export const patchSyncState = (changes: Partial<SyncState>) =>
+  db.transaction('rw', db.meta, async () => {
+    const state = await getSyncState()
+    if (state) await db.meta.put({ key: 'sync', value: { ...state, ...changes } })
+  })
+
+export async function deviceId(): Promise<string> {
+  const existing = (await db.meta.get('node'))?.value as string | undefined
+  if (existing) return existing
+  const node = crypto.randomUUID().slice(0, 8)
+  await db.meta.put({ key: 'node', value: node })
+  return node
+}
+
+// Browsers cap the body of a request that outlives the page.
+const KEEPALIVE_BYTES = 60_000
+
+function fitKeepalive(changes: Change[]): Change[] {
+  let bytes = 200
+  const encoder = new TextEncoder()
+  const fitting = changes.findIndex((c) => (bytes += encoder.encode(JSON.stringify(c)).length + 1) > KEEPALIVE_BYTES)
+  return fitting < 0 ? changes : changes.slice(0, fitting)
+}
+
+let queue: Promise<unknown> = Promise.resolve()
+
+/** Runs one at a time, also across tabs. */
+export function exclusive<T>(task: () => Promise<T>): Promise<T> {
+  if (typeof navigator !== 'undefined' && navigator.locks) return navigator.locks.request('notch-sync', task) as Promise<T>
+  const result = queue.then(task, task)
+  queue = result.catch(() => undefined)
+  return result
+}
+
+async function run(mode: 'push' | 'pull', keepalive: boolean): Promise<void> {
+  const state = await getSyncState()
+  if (!state || state.error === 'gone') return
+  await patchSyncState({ lastAttemptAt: Date.now() })
+  const device = await deviceId()
+
+  try {
+    for (;;) {
+      const current = await getSyncState()
+      if (current?.key !== state.key) return
+      const entries: OutboxEntry[] = mode === 'push' ? await db.outbox.limit(LIMITS.changesPerRequest).toArray() : []
+      let changes = await toChanges(entries)
+      if (keepalive) changes = fitKeepalive(changes)
+
+      const response = await postSync(
+        state.key,
+        { cursor: current.cursor, device, create: current.create, changes },
+        keepalive,
+      )
+
+      const done = await db.transaction('rw', TABLES(), async () => {
+        const latest = await getSyncState()
+        if (latest?.key !== state.key) return true
+        if (response) await applyRemote(response.changes)
+        // keep entries that changed again while the request was on its way
+        const sent = new Map(changes.map((c) => [`${c.entity}:${c.id}`, c.updatedAt]))
+        for (const entry of await db.outbox.bulkGet([...sent.keys()])) {
+          if (entry && entry.updatedAt === sent.get(entry.ref)) await db.outbox.delete(entry.ref)
+        }
+        const now = Date.now()
+        await db.meta.put({
+          key: 'sync',
+          value: {
+            ...latest,
+            cursor: response?.cursor ?? latest.cursor,
+            create: false,
+            error: undefined,
+            lastSyncAt: now,
+            lastPushAt: changes.length ? now : latest.lastPushAt,
+          } satisfies SyncState,
+        })
+        const full = entries.length === LIMITS.changesPerRequest
+        return keepalive || !(response?.more || full)
+      })
+      if (done) return
+    }
+  } catch (error) {
+    if (!(error instanceof SyncFailure)) throw error
+    await patchSyncState({ error: error.code })
+  }
+}
+
+export const runSync = (mode: 'push' | 'pull', { keepalive = false } = {}) => exclusive(() => run(mode, keepalive))

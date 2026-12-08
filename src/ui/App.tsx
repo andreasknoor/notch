@@ -1,0 +1,108 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { Suspense, useEffect, useMemo, useState } from 'react'
+import { db } from '../db/db'
+import { dayTotals } from '../domain/aggregate'
+import type { Period } from '../domain/time'
+import type { Settings } from '../domain/types'
+import type { SyncState } from '../sync/engine'
+import { startAutoSync } from '../sync/scheduler'
+import { browserLang, I18nContext, translator } from '../i18n'
+import { AppBar } from './AppBar'
+import { Banners } from './Banners'
+import { ConnectSheet } from './ConnectSheet'
+import { CounterDetail } from './CounterDetail'
+import { CounterForm } from './CounterForm'
+import { CounterList } from './CounterList'
+import { useMediaQuery, useRoute, useStored, useToday } from './hooks'
+import { InsightsScreen } from './InsightsScreen'
+import { ReportScreen } from './ReportScreen'
+import { SettingsScreen } from './SettingsScreen'
+
+const load = async () => ({
+  categories: await db.categories.toArray(),
+  counters: await db.counters.toArray(),
+  events: await db.events.toArray(),
+  settings: (await db.meta.get('settings'))?.value as Partial<Settings> | undefined,
+  sync: (await db.meta.get('sync'))?.value as SyncState | undefined,
+  pending: await db.outbox.count(),
+})
+
+export function App({ linkKey }: { linkKey: string | null }) {
+  const data = useLiveQuery(load)
+  const [connectKey, setConnectKey] = useState(linkKey)
+  const route = useRoute()
+  const today = useToday()
+  const [period, setPeriod] = useStored<Period>('period', 'day')
+  const wide = useMediaQuery('(min-width: 1040px)')
+
+  const settings: Settings = { lang: browserLang(), theme: 'system', weekStart: 1, ...data?.settings }
+  const i18n = useMemo(() => translator(settings.lang), [settings.lang])
+  const totals = useMemo(() => dayTotals(data?.events ?? []), [data?.events])
+
+  const ready = data !== undefined
+  useEffect(() => {
+    if (!ready) return
+    document.documentElement.lang = settings.lang
+    document.documentElement.dataset.theme = settings.theme
+    const background = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', background)
+  }, [ready, settings.lang, settings.theme])
+
+  const syncKey = data?.sync?.key
+  useEffect(() => (syncKey ? startAutoSync() : undefined), [syncKey])
+
+  if (!data) return null
+
+  const categories = data.categories.filter((c) => !c.deleted).sort((a, b) => a.order - b.order)
+  const existing = data.counters.filter((c) => !c.deleted).sort((a, b) => a.order - b.order)
+  const counters = existing.filter((c) => !c.archived)
+  const events = data.events.filter((e) => !e.deleted)
+
+  const [page, id, action] = route
+  const counter = page === 'counter' ? counters.find((c) => c.id === id) : undefined
+  // archived counters keep their history in insights and reports
+  const history = { categories, counters: existing, totals, today }
+  const list = { categories, counters, totals, today, period, onPeriod: setPeriod }
+
+  let screen
+  let section: '' | 'stats' | 'settings' = ''
+  let fullscreen = false
+  if (counter && action === 'edit') {
+    fullscreen = true
+    screen = <CounterForm key={counter.id} counter={counter} categories={categories} />
+  } else if (counter && wide) {
+    screen = (
+      <div className="split">
+        <CounterList {...list} selected={counter.id} />
+        <CounterDetail key={counter.id} {...{ counter, events, totals, today, period }} panel />
+      </div>
+    )
+  } else if (counter) {
+    fullscreen = true
+    screen = <CounterDetail key={counter.id} {...{ counter, events, totals, today, period }} />
+  } else if (page === 'new') {
+    fullscreen = true
+    screen = <CounterForm key="new" categories={categories} />
+  } else if (page === 'stats') {
+    section = 'stats'
+    screen = <InsightsScreen {...history} />
+  } else if (page === 'report') {
+    section = 'stats'
+    fullscreen = true
+    screen = <ReportScreen {...history} />
+  } else if (page === 'settings') {
+    section = 'settings'
+    screen = <SettingsScreen data={data} settings={settings} sync={data.sync} pending={data.pending} />
+  } else {
+    screen = <CounterList {...list} />
+  }
+
+  return (
+    <I18nContext.Provider value={i18n}>
+      <AppBar current={section} hideTabsOnPhone={fullscreen} />
+      <Suspense>{screen}</Suspense>
+      <Banners sync={data.sync} />
+      {connectKey && <ConnectSheet syncKey={connectKey} sync={data.sync} fromLink onClose={() => setConnectKey(null)} />}
+    </I18nContext.Provider>
+  )
+}

@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Variante A: Farbliste</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit;cursor:pointer}
+a{color:#2563EB}a:hover{color:#1D4ED8}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #F4F5F7; font-family: Inter, system-ui, sans-serif; color: #15171A; overflow: hidden">
+
+<sc-if value="{{ isList }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; flex: 1; min-height: 0">
+  <div style="display: flex; align-items: center; justify-content: space-between; padding: 20px 16px 8px">
+    <h1 style="margin: 0; font-size: 28px; font-weight: 700">{{ t.counters }}</h1>
+    <div style="display: flex; gap: 8px">
+      <button onClick="{{ toggleLang }}" aria-label="Sprache wechseln" style="height: 44px; min-width: 44px; border: 0; border-radius: 22px; background: #FFFFFF; font-size: 13px; font-weight: 600; color: #15171A">{{ langLabel }}</button>
+      <button aria-label="Neuer Zähler" style="height: 44px; width: 44px; border: 0; border-radius: 22px; background: #15171A; color: #FFFFFF; font-size: 24px; line-height: 1">+</button>
+    </div>
+  </div>
+  <div style="display: flex; margin: 4px 16px 12px; background: #E4E6EA; border-radius: 12px; padding: 3px">
+    <sc-for list="{{ perTabs }}" as="p" hint-placeholder-count="3">
+      <button onClick="{{ p.pick }}" style="flex: 1; height: 36px; border: 0; border-radius: 9px; font-size: 14px; font-weight: 600; background: {{ p.bg }}; color: {{ p.fg }}">{{ p.label }}</button>
+    </sc-for>
+  </div>
+  <div style="flex: 1; overflow-y: auto; padding: 0 12px 12px; display: flex; flex-direction: column; gap: 14px">
+    <sc-for list="{{ groups }}" as="g" hint-placeholder-count="2">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <button onClick="{{ g.toggle }}" style="display: flex; align-items: center; justify-content: space-between; border: 0; background: transparent; padding: 4px 4px; color: #5B616B; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em">
+          <span style="display: flex; align-items: center; gap: 6px"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" style="transform: rotate({{ g.rot }}deg)"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>{{ g.name }}</span>
+          <span>Σ {{ g.sum }}</span>
+        </button>
+        <sc-if value="{{ g.open }}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <sc-for list="{{ g.items }}" as="c" hint-placeholder-count="3">
+              <div style="display: flex; align-items: stretch; border-radius: 14px; overflow: hidden; background: {{ c.color }}; color: #FFFFFF">
+                <button onClick="{{ c.inc }}" style="flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 0; background: transparent; color: #FFFFFF; padding: 12px 8px 12px 16px; text-align: left; min-height: 76px">
+                  <span style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+                    <span style="font-size: 17px; font-weight: 600">{{ c.name }}</span>
+                    <sc-if value="{{ c.hasGoal }}" hint-placeholder-val="{{ true }}">
+                      <span style="display: flex; align-items: center; gap: 8px; font-size: 12px; opacity: 0.92">
+                        <span style="width: 64px; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.35); overflow: hidden"><span style="display: block; height: 4px; width: {{ c.pct }}%; background: #FFFFFF"></span></span>
+                        {{ c.goalTxt }}
+                      </span>
+                    </sc-if>
+                  </span>
+                  <span style="font-size: 44px; font-weight: 300; font-variant-numeric: tabular-nums; line-height: 1">{{ c.val }}</span>
+                </button>
+                <button onClick="{{ c.open }}" aria-label="Details" style="width: 44px; border: 0; background: rgba(0,0,0,0.14); color: #FFFFFF; display: flex; align-items: center; justify-content: center">
+                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                </button>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+      </div>
+    </sc-for>
+    <p style="margin: 4px 0 0; text-align: center; font-size: 12px; color: #5B616B">{{ t.tapHint }}</p>
+  </div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isDetail }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; flex: 1; min-height: 0; background: {{ sel.color }}; color: #FFFFFF">
+  <div style="display: flex; align-items: center; gap: 8px; padding: 16px">
+    <button onClick="{{ goList }}" aria-label="Zurück" style="width: 44px; height: 44px; border: 0; border-radius: 22px; background: rgba(255,255,255,0.2); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 16 16"><path d="M10 3.5 5.5 8 10 12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+    <div style="flex: 1; font-size: 18px; font-weight: 600; text-align: center">{{ sel.name }}</div>
+    <div style="width: 44px"></div>
+  </div>
+  <div style="text-align: center; font-size: 13px; opacity: 0.9">{{ perLabel }}</div>
+  <div style="text-align: center; font-size: 96px; font-weight: 300; line-height: 1.1; font-variant-numeric: tabular-nums">{{ sel.val }}</div>
+  <div style="display: flex; justify-content: center; gap: 12px; margin: 8px 0 16px">
+    <button onClick="{{ undo }}" style="height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: rgba(255,255,255,0.2); color: #FFFFFF; font-size: 14px; font-weight: 600">{{ t.undo }}</button>
+    <button onClick="{{ selMinus }}" style="height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: rgba(255,255,255,0.2); color: #FFFFFF; font-size: 14px; font-weight: 600">−1</button>
+    <button style="height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: rgba(255,255,255,0.2); color: #FFFFFF; font-size: 14px; font-weight: 600">{{ t.backdate }}</button>
+  </div>
+  <div style="display: flex; justify-content: center">
+    <button onClick="{{ selInc }}" aria-label="Plus eins" style="width: 168px; height: 168px; border: 0; border-radius: 84px; background: rgba(255,255,255,0.92); color: {{ sel.color }}; font-size: 64px; font-weight: 300">+1</button>
+  </div>
+  <div style="margin: 20px 16px 0; display: flex; gap: 8px">
+    <label for="note" style="position: absolute; left: -9999px">{{ t.note }}</label>
+    <input id="note" value="{{ note }}" onChange="{{ setNote }}" placeholder="{{ t.note }}" style="flex: 1; height: 44px; border: 0; border-radius: 12px; padding: 0 12px; font-size: 14px; font-family: inherit">
+    <button onClick="{{ saveNote }}" style="height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: #15171A; color: #FFFFFF; font-size: 14px; font-weight: 600">{{ t.save }}</button>
+  </div>
+  <div style="margin: 16px 16px 0; background: rgba(255,255,255,0.14); border-radius: 14px; padding: 8px 14px; flex: 1; min-height: 0; overflow-y: auto">
+    <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; padding: 6px 0">{{ t.recent }}</div>
+    <sc-for list="{{ recent }}" as="r" hint-placeholder-count="4">
+      <div style="display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,0.2); font-size: 14px">
+        <span>{{ r.time }}</span><span style="flex: 1; opacity: 0.9">{{ r.note }}</span><span style="font-weight: 600">{{ r.delta }}</span>
+      </div>
+    </sc-for>
+  </div>
+  <div style="height: 16px"></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isStats }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; padding: 20px 16px 16px; gap: 14px">
+  <h1 style="margin: 0; font-size: 28px; font-weight: 700">{{ t.stats }}</h1>
+  <div style="display: flex; background: #E4E6EA; border-radius: 12px; padding: 3px">
+    <sc-for list="{{ sPerTabs }}" as="p" hint-placeholder-count="3">
+      <button onClick="{{ p.pick }}" style="flex: 1; height: 36px; border: 0; border-radius: 9px; font-size: 14px; font-weight: 600; background: {{ p.bg }}; color: {{ p.fg }}">{{ p.label }}</button>
+    </sc-for>
+  </div>
+  <div style="display: flex; gap: 6px; flex-wrap: wrap">
+    <sc-for list="{{ chips }}" as="ch" hint-placeholder-count="6">
+      <button onClick="{{ ch.pick }}" style="height: 32px; padding: 0 12px; border-radius: 16px; font-size: 13px; font-weight: 500; border: 1.5px solid {{ ch.color }}; background: {{ ch.bg }}; color: {{ ch.fg }}">{{ ch.name }}</button>
+    </sc-for>
+  </div>
+  <div style="background: #FFFFFF; border-radius: 16px; padding: 16px">
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+      <div><div style="font-size: 12px; color: #5B616B">{{ t.current }}</div><div style="font-size: 26px; font-weight: 600">{{ st.last }}</div></div>
+      <div><div style="font-size: 12px; color: #5B616B">{{ t.avg }}</div><div style="font-size: 26px; font-weight: 600">{{ st.avg }}</div></div>
+      <div><div style="font-size: 12px; color: #5B616B">{{ t.prev }}</div><div style="font-size: 26px; font-weight: 600; color: {{ st.dColor }}">{{ st.delta }}</div></div>
+    </div>
+    <div style="display: flex; align-items: flex-end; gap: 8px; height: 150px; margin-top: 16px">
+      <sc-for list="{{ st.bars }}" as="b" hint-placeholder-count="8">
+        <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px">
+          <span style="font-size: 11px; color: #5B616B">{{ b.v }}</span>
+          <div style="width: 100%; height: {{ b.h }}px; border-radius: 6px 6px 2px 2px; background: {{ b.c }}"></div>
+        </div>
+      </sc-for>
+    </div>
+    <div style="display: flex; gap: 8px; margin-top: 6px">
+      <sc-for list="{{ st.bars }}" as="b" hint-placeholder-count="8">
+        <span style="flex: 1; text-align: center; font-size: 10px; color: #5B616B">{{ b.l }}</span>
+      </sc-for>
+    </div>
+  </div>
+  <div style="background: #FFFFFF; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+    <div style="font-size: 14px; font-weight: 600">{{ t.byCat }} · {{ curLabel }}</div>
+    <sc-for list="{{ cats }}" as="k" hint-placeholder-count="2">
+      <div style="display: flex; align-items: center; gap: 10px; font-size: 13px">
+        <span style="width: 76px">{{ k.name }}</span>
+        <div style="flex: 1; height: 10px; background: #EDEFF2; border-radius: 5px; overflow: hidden"><div style="height: 10px; width: {{ k.pct }}%; background: #15171A"></div></div>
+        <span style="width: 28px; text-align: right; font-weight: 600">{{ k.v }}</span>
+      </div>
+    </sc-for>
+  </div>
+  <div style="display: flex; gap: 8px">
+    <button style="flex: 1; height: 44px; border: 1px solid #D0D4DA; border-radius: 12px; background: #FFFFFF; font-size: 14px; font-weight: 600">{{ t.csv }}</button>
+    <button style="flex: 1; height: 44px; border: 1px solid #D0D4DA; border-radius: 12px; background: #FFFFFF; font-size: 14px; font-weight: 600">{{ t.report }}</button>
+  </div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isSync }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; padding: 20px 16px 16px; gap: 14px">
+  <h1 style="margin: 0; font-size: 28px; font-weight: 700">{{ t.sync }}</h1>
+  <div style="background: #FFFFFF; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+    <div style="font-size: 15px; font-weight: 600">{{ syncTitle }}</div>
+    <div style="font-size: 14px; color: #3F454D; line-height: 1.45">{{ syncText }}</div>
+    <sc-if value="{{ syncOff }}" hint-placeholder-val="{{ true }}">
+      <button onClick="{{ enableSync }}" style="height: 48px; border: 0; border-radius: 12px; background: #2563EB; color: #FFFFFF; font-size: 15px; font-weight: 600">{{ t.enable }}</button>
+    </sc-if>
+    <sc-if value="{{ syncOn }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; gap: 14px; align-items: center">
+        <div role="img" aria-label="QR-Code" style="width: 112px; height: 112px; flex: none; border-radius: 10px; background: repeating-linear-gradient(90deg, #15171A 0 8px, #FFFFFF 8px 14px), #15171A; opacity: 0.85"></div>
+        <div style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
+          <div style="font-size: 12px; color: #5B616B">{{ t.yourKey }}</div>
+          <div style="font-family: ui-monospace, Menlo, monospace; font-size: 15px; font-weight: 600; word-break: break-all">N-4F9K-QM2X-7HDR-PL3C</div>
+          <div style="display: flex; gap: 6px"><button style="height: 36px; padding: 0 10px; border: 1px solid #D0D4DA; border-radius: 10px; background: #FFFFFF; font-size: 13px">{{ t.copy }}</button><button style="height: 36px; padding: 0 10px; border: 1px solid #D0D4DA; border-radius: 10px; background: #FFFFFF; font-size: 13px">{{ t.link }}</button></div>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+  <div style="background: #FFFFFF; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+    <div style="font-size: 15px; font-weight: 600">{{ t.connect }}</div>
+    <label for="key" style="font-size: 13px; color: #5B616B">{{ t.connectHint }}</label>
+    <input id="key" placeholder="N-XXXX-XXXX-XXXX-XXXX" style="height: 44px; border: 1px solid #D0D4DA; border-radius: 12px; padding: 0 12px; font-size: 15px; font-family: ui-monospace, Menlo, monospace">
+    <div style="display: flex; gap: 8px"><button style="flex: 1; height: 44px; border: 0; border-radius: 12px; background: #15171A; color: #FFFFFF; font-size: 14px; font-weight: 600">{{ t.connectBtn }}</button><button style="flex: 1; height: 44px; border: 1px solid #D0D4DA; border-radius: 12px; background: #FFFFFF; font-size: 14px; font-weight: 600">{{ t.scan }}</button></div>
+  </div>
+  <div style="background: #FFFFFF; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+    <div style="font-size: 15px; font-weight: 600">{{ t.backup }}</div>
+    <div style="display: flex; gap: 8px"><button style="flex: 1; height: 44px; border: 1px solid #D0D4DA; border-radius: 12px; background: #FFFFFF; font-size: 14px">CSV</button><button style="flex: 1; height: 44px; border: 1px solid #D0D4DA; border-radius: 12px; background: #FFFFFF; font-size: 14px">JSON</button><button style="flex: 1; height: 44px; border: 1px solid #D0D4DA; border-radius: 12px; background: #FFFFFF; font-size: 14px">Import</button></div>
+  </div>
+</div>
+</sc-if>
+
+<sc-if value="{{ showTabs }}" hint-placeholder-val="{{ true }}">
+<nav style="display: flex; border-top: 1px solid #E1E4E8; background: #FFFFFF; padding: 6px 8px 22px">
+  <sc-for list="{{ tabs }}" as="tb" hint-placeholder-count="3">
+    <button onClick="{{ tb.pick }}" style="flex: 1; height: 48px; border: 0; background: transparent; font-size: 13px; font-weight: 600; color: {{ tb.fg }}">{{ tb.label }}</button>
+  </sc-for>
+</nav>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+const C=[
+{id:'iv',de:'Kundeninterviews',en:'Customer interviews',cat:'job',color:'#2563EB',d:1,w:3,m:11,goal:5},
+{id:'ob',de:'Onboarding-Calls',en:'Onboarding calls',cat:'job',color:'#0F766E',d:2,w:6,m:19,goal:8},
+{id:'pm',de:'Positive Momente',en:'Positive moments',cat:'job',color:'#B45309',d:3,w:9,m:34,goal:0},
+{id:'dm',de:'Produkt-Demos',en:'Product demos',cat:'job',color:'#7C3AED',d:0,w:2,m:8,goal:3},
+{id:'sp',de:'Sport',en:'Workouts',cat:'priv',color:'#15803D',d:1,w:3,m:12,goal:4}];
+const T={
+de:{counters:'Zähler',today:'Heute',week:'Woche',month:'Monat',quarter:'Quartal',job:'Beruflich',priv:'Privat',stats:'Auswertung',sync:'Sync & Daten',perWeek:'diese Woche',undo:'Rückgängig',backdate:'Nachtragen',note:'Notiz zur letzten Zählung',save:'Speichern',recent:'Letzte Zählungen',tapHint:'Tippen auf einen Zähler = +1 · Pfeil = Details',current:'Aktuell',avg:'Ø',prev:'ggü. Vorperiode',byCat:'Nach Kategorie',csv:'CSV exportieren',report:'Bericht drucken',all:'Alle',enable:'Sync aktivieren',yourKey:'Dein Sync-Key',copy:'Kopieren',link:'Als Link teilen',connect:'Mit vorhandenem Key verbinden',connectHint:'Key von einem anderen Gerät eintippen oder einfügen',connectBtn:'Verbinden',scan:'QR scannen',backup:'Export & Backup',offT:'Nur auf diesem Gerät',offX:'Deine Daten liegen lokal im Browser. Kein Account nötig. Für ein zweites Gerät aktivierst du Sync und bekommst einen Key.',onT:'Sync aktiv',onX:'Gib diesen Key auf dem anderen Gerät ein oder scanne den QR-Code. Bewahre ihn im Passwortmanager auf.',tCount:'Zähler',now:'Heute'},
+en:{counters:'Counters',today:'Today',week:'Week',month:'Month',quarter:'Quarter',job:'Work',priv:'Private',stats:'Insights',sync:'Sync & data',perWeek:'this week',undo:'Undo',backdate:'Backdate',note:'Note for last count',save:'Save',recent:'Recent counts',tapHint:'Tap a counter = +1 · Arrow = details',current:'Current',avg:'Avg',prev:'vs. previous',byCat:'By category',csv:'Export CSV',report:'Print report',all:'All',enable:'Turn on sync',yourKey:'Your sync key',copy:'Copy',link:'Share as link',connect:'Connect with existing key',connectHint:'Type or paste the key from another device',connectBtn:'Connect',scan:'Scan QR',backup:'Export & backup',offT:'This device only',offX:'Your data stays in this browser. No account needed. For a second device, turn on sync to get a key.',onT:'Sync on',onX:'Enter this key on the other device or scan the QR code. Keep it in your password manager.',tCount:'Counters',now:'Today'}};
+const LBL={w:{de:['KW 43','44','45','46','47','48','49','50'],en:['W43','44','45','46','47','48','49','50']},m:{de:['Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'],en:['May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']},q:{de:['Q1/25','Q2','Q3','Q4','Q1/26','Q2','Q3','Q4'],en:['Q1/25','Q2','Q3','Q4','Q1/26','Q2','Q3','Q4']}};
+class Component extends DCLogic {
+  constructor(p){super(p);const counts={};C.forEach(c=>counts[c.id]={d:c.d,w:c.w,m:c.m});
+    this.state={lang:'de',screen:'list',per:'d',sel:'iv',counts,closed:{},note:'',sPer:'w',sSel:'all',sync:false,
+      log:[{cid:'iv',time:'Mo 10:30',delta:1,note:'ACME: Feedback zum Pricing'},{cid:'iv',time:'Di 14:00',delta:1,note:''},{cid:'iv',time:'09:15',delta:1,note:'Müller GmbH'}]};}
+  bump(id,dl){const s=this.state;const v=s.counts[id];if(dl<0&&v.d<=0)return;
+    const n={d:v.d+dl,w:v.w+dl,m:v.m+dl};const d=new Date();const tm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+    this.setState({counts:{...s.counts,[id]:n},log:dl>0?[...s.log,{cid:id,time:tm,delta:1,note:''}]:s.log});}
+  ser(c,p){const v=this.state.counts[c.id];const base=p==='w'?c.w:p==='m'?c.m:c.m*3;const k=c.id.charCodeAt(0)+c.id.charCodeAt(1);
+    const a=[];for(let i=0;i<7;i++)a.push(Math.max(0,Math.round(base*(0.55+0.6*Math.abs(Math.sin((i+1)*k))))));a.push(p==='w'?v.w:p==='m'?v.m:v.m+2*c.m);return a;}
+  renderVals(){
+    const s=this.state,L=s.lang,t=T[L],per=s.per;
+    const seg=(cur,k,label,fn)=>({label,pick:fn,bg:cur===k?'#FFFFFF':'transparent',fg:cur===k?'#15171A':'#5B616B'});
+    const items=C.map(c=>{const v=s.counts[c.id];return {...c,name:c[L],val:v[per],hasGoal:!!c.goal,pct:c.goal?Math.min(100,Math.round(v.w/c.goal*100)):0,goalTxt:c.goal?v.w+'/'+c.goal+' '+t.perWeek:'',
+      inc:()=>this.bump(c.id,1),open:()=>this.setState({screen:'detail',sel:c.id,note:''})};});
+    const groups=['job','priv'].map(g=>{const its=items.filter(i=>i.cat===g);return {name:t[g],items:its,sum:its.reduce((a,i)=>a+i.val,0),open:!s.closed[g],rot:s.closed[g]?-90:0,toggle:()=>this.setState({closed:{...s.closed,[g]:!s.closed[g]}})};});
+    const selC=items.find(i=>i.id===s.sel);
+    const recent=s.log.filter(e=>e.cid===s.sel).slice(-5).reverse().map(e=>({time:e.time,note:e.note||'·',delta:'+'+e.delta}));
+    const pool=s.sSel==='all'?C:C.filter(c=>c.id===s.sSel);
+    const vals=[0,0,0,0,0,0,0,0];pool.forEach(c=>this.ser(c,s.sPer).forEach((x,i)=>vals[i]+=x));
+    const mx=Math.max(...vals,1);const col=s.sSel==='all'?'#15171A':C.find(c=>c.id===s.sSel).color;
+    const prev=vals[6],last=vals[7],dlt=prev?Math.round((last-prev)/prev*100):0;
+    const cats=['job','priv'].map(g=>{const v=C.filter(c=>c.cat===g).reduce((a,c)=>a+this.ser(c,s.sPer)[7],0);return {name:t[g],v};});
+    const cm=Math.max(...cats.map(k=>k.v),1);cats.forEach(k=>k.pct=Math.round(k.v/cm*100));
+    const chips=[{id:'all',name:t.all,color:'#15171A'},...C.map(c=>({id:c.id,name:c[L],color:c.color}))].map(ch=>({...ch,bg:s.sSel===ch.id?ch.color:'#FFFFFF',fg:s.sSel===ch.id?'#FFFFFF':'#15171A',pick:()=>this.setState({sSel:ch.id})}));
+    const sc=s.screen;
+    return {t,langLabel:L==='de'?'EN':'DE',toggleLang:()=>this.setState({lang:L==='de'?'en':'de'}),
+      isList:sc==='list',isDetail:sc==='detail',isStats:sc==='stats',isSync:sc==='sync',showTabs:sc!=='detail',
+      perTabs:[seg(per,'d',t.today,()=>this.setState({per:'d'})),seg(per,'w',t.week,()=>this.setState({per:'w'})),seg(per,'m',t.month,()=>this.setState({per:'m'}))],
+      perLabel:per==='d'?t.today:per==='w'?t.week:t.month,groups,sel:selC,recent,note:s.note,
+      goList:()=>this.setState({screen:'list'}),selInc:()=>this.bump(s.sel,1),selMinus:()=>this.bump(s.sel,-1),
+      undo:()=>{const i=s.log.map(e=>e.cid).lastIndexOf(s.sel);if(i<0)return;const v=s.counts[s.sel];if(v.d<=0)return;this.setState({log:s.log.filter((e,j)=>j!==i),counts:{...s.counts,[s.sel]:{d:v.d-1,w:v.w-1,m:v.m-1}}});},
+      setNote:(e)=>this.setState({note:e.target.value}),
+      saveNote:()=>{const i=s.log.map(e=>e.cid).lastIndexOf(s.sel);if(i<0)return;const lg=s.log.slice();lg[i]={...lg[i],note:s.note};this.setState({log:lg,note:''});},
+      sPerTabs:[seg(s.sPer,'w',t.week,()=>this.setState({sPer:'w'})),seg(s.sPer,'m',t.month,()=>this.setState({sPer:'m'})),seg(s.sPer,'q',t.quarter,()=>this.setState({sPer:'q'}))],
+      chips,curLabel:LBL[s.sPer][L][7],cats,
+      st:{last,avg:(vals.reduce((a,b)=>a+b,0)/8).toFixed(1).replace('.',L==='de'?',':'.'),delta:(dlt>0?'+':'')+dlt+' %',dColor:dlt>=0?'#15803D':'#B91C1C',
+        bars:vals.map((v,i)=>({v,h:Math.max(4,Math.round(v/mx*120)),c:i===7?col:col+'66',l:LBL[s.sPer][L][i]}))},
+      syncOff:!s.sync,syncOn:s.sync,syncTitle:s.sync?t.onT:t.offT,syncText:s.sync?t.onX:t.offX,enableSync:()=>this.setState({sync:true}),
+      tabs:[['list',t.tCount],['stats',t.stats],['sync',t.sync]].map(([k,l])=>({label:l,fg:sc===k?'#2563EB':'#5B616B',pick:()=>this.setState({screen:k})}))};
+  }
+}
+</script>
+</body>
+</html>

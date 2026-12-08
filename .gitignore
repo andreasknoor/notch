@@ -1,0 +1,10 @@
+node_modules
+dist
+dev-dist
+.DS_Store
+.env*
+.vercel
+.dev-db
+!.env.example
+# third-party screenshots, kept local only
+docs/reference/
