@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { VERSION } from '../brand'
+import { isPersisted } from '../db/persist'
 import * as repo from '../db/repo'
 import { createBackup } from '../domain/backup'
 import { eventsCsv } from '../domain/csv'
@@ -27,6 +28,8 @@ export function SettingsScreen({ data, settings, sync, pending, revealKey }: Pro
   const [remove, setRemove] = useState<Category>()
   const [imported, setImported] = useState('')
   const [sound, setSound] = useStored('sound', false)
+  const [persisted, setPersisted] = useState<boolean>()
+  useEffect(() => void isPersisted().then(setPersisted), [data.counters.length])
 
   const fileName = (extension: string) => `notch-${localDayKey(new Date())}.${extension}`
   const exportCsv = () => {
@@ -117,6 +120,9 @@ export function SettingsScreen({ data, settings, sync, pending, revealKey }: Pro
         <section className="card">
           <h2>{t('settings.data')}</h2>
           <p className="muted">{t('settings.dataText')}</p>
+          {persisted !== undefined && (
+            <p className="muted">{t(persisted ? 'storage.persistent' : 'storage.evictable')}</p>
+          )}
           <div className="button-row">
             <button type="button" className="button" onClick={exportCsv}>
               {t('settings.exportCsv')}

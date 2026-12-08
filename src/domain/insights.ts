@@ -91,7 +91,9 @@ export type Analysis = {
   rows: { id: string; values: number[]; sum: number }[]
   totals: number[]
   sum: number
+  /** per period since the first count; the unfinished current one is left out */
   average: number
+  averageSkipsCurrent: boolean
   /** index of the strongest period, -1 if nothing was counted */
   best: number
   comparison: Comparison
@@ -124,7 +126,11 @@ export function analyze(
   const sum = sums.reduce((a, b) => a + b, 0)
 
   const first = firstDay(totals, ids)
-  const active = first ? periods.filter((p) => p.to >= first && p.from <= today).length : 0
+  // indices of the periods since the first count, and of those that are over
+  const active = periods.flatMap((p, i) => (first && p.to >= first && p.from <= today ? [i] : []))
+  const finished = active.filter((i) => periods[i]!.to < today)
+  // with nothing finished yet, the current period is all there is
+  const averaged = finished.length ? finished : active
 
   let comparison: Comparison
   if (mode === 'free') {
@@ -144,7 +150,8 @@ export function analyze(
     rows,
     totals: sums,
     sum,
-    average: active ? sum / active : 0,
+    average: averaged.length ? averaged.reduce((a, i) => a + sums[i]!, 0) / averaged.length : 0,
+    averageSkipsCurrent: averaged.length < active.length,
     best: sum > 0 ? sums.indexOf(Math.max(...sums)) : -1,
     comparison,
   }

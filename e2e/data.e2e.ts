@@ -92,3 +92,17 @@ test('offers a second set of colours and keeps the chosen one visible', async ({
   await page.getByRole('button', { name: 'Edit' }).click()
   await expect(page.getByRole('radio', { name: 'Plum' })).toBeChecked()
 })
+
+test('asks for persistent storage once there is a counter and shows the answer', async ({ page }) => {
+  await page.addInitScript(() => {
+    let granted = false
+    Object.defineProperty(navigator, 'storage', {
+      value: { persisted: async () => granted, persist: async () => (granted = true) },
+    })
+  })
+  await open(page, '/#/settings')
+  await expect(page.getByText('The browser may remove the data')).toBeVisible()
+  await addCounter(page, 'Keep me')
+  await go(page, 'Settings')
+  await expect(page.getByText('Storage: persistent')).toBeVisible()
+})

@@ -48,6 +48,7 @@ type CountEvent = {
 type Settings = { lang: 'de' | 'en'; theme: 'system' | 'light' | 'dark'; weekStart: 1 }
 ```
 
+- Once there is a counter, the app asks the browser to keep its storage persistent and shows the answer in the settings (8 Dec 2026).
 - Undo removes the counter's last event (deletion marker).
 - −1 creates an event with delta −1. A day's value is never negative.
 - Backdating: pick date and time. Single events can be edited or deleted in the history.

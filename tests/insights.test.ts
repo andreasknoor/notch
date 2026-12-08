@@ -72,7 +72,8 @@ describe('analyze', () => {
     expect(result.rows.map((r) => r.sum)).toEqual([9, 7])
     expect(result.totals.slice(-3)).toEqual([3, 5, 8])
     expect(result.sum).toBe(16)
-    expect(result.average).toBeCloseTo(16 / 3)
+    // October and November; December is not over yet
+    expect(result.average).toBe(4)
     expect(result.best).toBe(11)
   })
 
@@ -116,5 +117,19 @@ describe('goals and heatmap', () => {
 describe('tableCsv', () => {
   it('quotes labels and keeps numbers raw', () => {
     expect(tableCsv(['Counter', 'Nov'], [{ labels: ['=a,b'], values: [3] }], 'en')).toBe('Counter,Nov\r\n"\'=a,b",3\r\n')
+  })
+})
+
+describe('average', () => {
+  it('leaves out the unfinished current period', () => {
+    // two full weeks with 10 and 6, then a week that has only just started
+    const totals = totalsOf([['2026-11-23', 10], ['2026-12-01', 6], ['2026-12-07', 1]])
+    const result = analyze(totals, ['a'], 'week', '2026-12-08')
+    expect(result).toMatchObject({ sum: 17, average: 8, averageSkipsCurrent: true })
+  })
+
+  it('uses the current period while it is the only one', () => {
+    const result = analyze(totalsOf([['2026-12-07', 3]]), ['a'], 'week', '2026-12-08')
+    expect(result).toMatchObject({ average: 3, averageSkipsCurrent: false })
   })
 })

@@ -67,7 +67,11 @@ export function InsightsScreen({ categories, counters, totals, today }: Props) {
 
   const kpis = [
     { label: t('kpi.sum'), value: num(result.sum), sub: dayRange(result.range.from, result.range.to) },
-    { label: t('kpi.average'), value: decimal(result.average), sub: '' },
+    {
+      label: t('kpi.average'),
+      value: decimal(result.average),
+      sub: result.averageSkipsCurrent ? t('kpi.averageSub') : '',
+    },
     {
       label: t('kpi.best'),
       value: result.best < 0 ? '–' : num(result.totals[result.best]!),

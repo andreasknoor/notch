@@ -262,5 +262,8 @@
   "privacy.retention.text": "Daten in deinem Browser kannst du jederzeit löschen. Serverdaten bleiben, bis du sie löschst (Einstellungen → Sync beenden → auch die Daten auf dem Server löschen) oder der Betreiber das Konto löscht. Inaktive Konten werden derzeit nicht automatisch gelöscht. Sicherungen und Protokolle der Dienstleister können Kopien noch kurze Zeit enthalten.",
   "privacy.rights.title": "Deine Rechte",
   "privacy.rights.text": "Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit und Widerspruch (Art. 15 bis 21 DSGVO) und kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren (Art. 77 DSGVO). Konten sind anonym: Nenne bei einer Anfrage deine Konto-ID aus den Einstellungen. Eine Kopie deiner Daten erhältst du selbst über das JSON-Backup.",
-  "privacy.date": "Stand: 8. Dezember 2026"
+  "privacy.date": "Stand: 8. Dezember 2026",
+  "kpi.averageSub": "ohne die laufende",
+  "storage.persistent": "Speicher: dauerhaft. Der Browser löscht die Daten nicht von sich aus, wenn der Platz knapp wird.",
+  "storage.evictable": "Der Browser kann die Daten bei Platzmangel löschen. Installiere die App oder sichere ab und zu ein Backup."
 }

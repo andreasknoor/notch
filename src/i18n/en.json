@@ -262,5 +262,8 @@
   "privacy.retention.text": "You can delete the data in your browser at any time. Server data is kept until you delete it (Settings → End sync → also delete the data on the server) or the operator deletes the account. Inactive accounts are currently not deleted automatically. Backups and logs of the providers may keep copies for a short time.",
   "privacy.rights.title": "Your rights",
   "privacy.rights.text": "You have the right of access, rectification, erasure, restriction, data portability and objection (Art. 15 to 21 GDPR) and may complain to a data protection supervisory authority (Art. 77 GDPR). Accounts are anonymous: quote your account ID from the settings in a request. You can get a copy of your data yourself with the JSON backup.",
-  "privacy.date": "As of 8 December 2026"
+  "privacy.date": "As of 8 December 2026",
+  "kpi.averageSub": "without the current one",
+  "storage.persistent": "Storage: persistent. The browser will not remove the data on its own when space runs short.",
+  "storage.evictable": "The browser may remove the data when space runs short. Install the app or save a backup now and then."
 }

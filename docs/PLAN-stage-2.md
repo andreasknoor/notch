@@ -13,7 +13,7 @@ aggregated CSV, mobile-first layout with desktop steps (700 px, 1040 px), logo E
   (up to 31 days), week (up to 26 weeks), month (up to 3 years), otherwise quarter.
 - **The previous-period comparison is fair for running periods:** it compares up to the same day
   of the previous period (Tuesday against Tuesday), not half a period against a whole one.
-- Average: only periods from the first count on.
+- Average: only periods from the first count on, and without the unfinished current one (changed 8 Dec 2026).
 - Goal attainment: goal periods (day/week/month) reached within the range. Running ones only
   count once the goal is reached. Today's goal applies.
 - Archived counters stay in insights and report if they have data in the range.

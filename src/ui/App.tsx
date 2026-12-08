@@ -1,6 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import { db } from '../db/db'
+import { isSample } from '../db/outbox'
+import { requestPersistence } from '../db/persist'
 import { dayTotals } from '../domain/aggregate'
 import type { Period } from '../domain/time'
 import type { Settings } from '../domain/types'
@@ -58,6 +60,12 @@ export function App({ linkKey }: { linkKey: string | null }) {
 
   const syncKey = data?.sync?.key
   useEffect(() => (syncKey ? startAutoSync() : undefined), [syncKey])
+
+  // once there is something worth keeping
+  const hasData = data?.counters.some((c) => !c.deleted && !isSample(c.id)) ?? false
+  useEffect(() => {
+    if (hasData) void requestPersistence()
+  }, [hasData])
 
   if (!data) return null
 
