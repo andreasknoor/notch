@@ -7,10 +7,10 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   reporter: 'list',
-  use: { baseURL: 'http://localhost:4173', locale: 'de-DE', trace: 'retain-on-failure' },
+  use: { baseURL: 'http://localhost:4173', locale: 'en-GB', trace: 'retain-on-failure' },
   projects: [
     { name: 'desktop-chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'iphone-webkit', use: { ...devices['iPhone 14'], locale: 'de-DE' } },
+    { name: 'iphone-webkit', use: { ...devices['iPhone 14'], locale: 'en-GB' } },
   ],
   webServer: {
     command: 'npm run build && npx vite preview --port 4173 --strictPort',

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Notch</title>
@@ -70,7 +70,7 @@ a{color:#2563EB}a:hover{color:#1D4ED8}
   <nav style="display: flex; gap: 4px; flex: 1">
     <sc-for list="{{ nav }}" as="n" hint-placeholder-count="3"><button onClick="{{ n.pick }}" style="padding: 0 18px; border-radius: 22px; font-size: 15px; font-weight: 600; background: {{ n.bg }}; color: {{ n.fg }}">{{ n.label }}</button></sc-for>
   </nav>
-  <button class="dark">+ Neuer Zähler</button>
+  <button class="dark">+ New counter</button>
 </header>
 
 <sc-if value="{{ isList }}" hint-placeholder-val="{{ true }}">
@@ -78,7 +78,7 @@ a{color:#2563EB}a:hover{color:#1D4ED8}
   <div class="split">
     <div class="col list">
       <div class="head">
-        <h1>Zähler</h1>
+        <h1>Counters</h1>
         <div class="seg"><sc-for list="{{ perTabs }}" as="p" hint-placeholder-count="3"><button onClick="{{ p.pick }}" style="background: {{ p.bg }}; color: {{ p.fg }}">{{ p.label }}</button></sc-for></div>
       </div>
       <sc-for list="{{ groups }}" as="g" hint-placeholder-count="2">
@@ -102,18 +102,18 @@ a{color:#2563EB}a:hover{color:#1D4ED8}
           </sc-if>
         </section>
       </sc-for>
-      <p style="margin: 0; font-size: 13px; color: #5B616B; text-align: center">Klick auf einen Zähler = +1 · Pfeil = Details</p>
+      <p style="margin: 0; font-size: 13px; color: #5B616B; text-align: center">Click a counter = +1 · Arrow = details</p>
     </div>
     <sc-if value="{{ hasSel }}" hint-placeholder-val="{{ false }}">
       <aside class="col side">
         <div class="panel" style="background: {{ sel.color }}">
-          <div style="display: flex; align-items: center; gap: 8px"><strong style="flex: 1; font-size: 18px">{{ sel.name }}</strong><button class="pill">Bearbeiten</button><button class="pill" onClick="{{ close }}" aria-label="Details schließen">✕</button></div>
+          <div style="display: flex; align-items: center; gap: 8px"><strong style="flex: 1; font-size: 18px">{{ sel.name }}</strong><button class="pill">Edit</button><button class="pill" onClick="{{ close }}" aria-label="Close details">✕</button></div>
           <div style="text-align: center"><div style="font-size: 13px">{{ perLabel }}</div><div style="font-size: 96px; font-weight: 300; line-height: 1.1">{{ sel.val }}</div></div>
-          <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap"><button class="pill" onClick="{{ undo }}">Rückgängig</button><button class="pill" onClick="{{ minus }}">−1</button><button class="pill">Nachtragen</button></div>
-          <button onClick="{{ sel.inc }}" aria-label="Plus eins" style="align-self: center; width: 150px; height: 150px; border-radius: 75px; background: #fff; color: {{ sel.color }}; font-size: 56px; font-weight: 300">+1</button>
-          <input aria-label="Notiz zur letzten Zählung" placeholder="Notiz zur letzten Zählung" style="height: 44px; border: 0; border-radius: 12px; padding: 0 12px; font-size: 15px; color: #15171A">
+          <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap"><button class="pill" onClick="{{ undo }}">Undo</button><button class="pill" onClick="{{ minus }}">−1</button><button class="pill">Backdate</button></div>
+          <button onClick="{{ sel.inc }}" aria-label="Plus one" style="align-self: center; width: 150px; height: 150px; border-radius: 75px; background: #fff; color: {{ sel.color }}; font-size: 56px; font-weight: 300">+1</button>
+          <input aria-label="Note for last count" placeholder="Note for last count" style="height: 44px; border: 0; border-radius: 12px; padding: 0 12px; font-size: 15px; color: #15171A">
           <div style="background: rgba(0,0,0,.2); border-radius: 14px; padding: 10px 14px">
-            <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; padding-bottom: 4px">Letzte Zählungen</div>
+            <div style="font-size: 12px; font-weight: 600; text-transform: uppercase; padding-bottom: 4px">Recent counts</div>
             <sc-for list="{{ recent }}" as="r" hint-placeholder-count="3"><div style="display: flex; gap: 12px; padding: 9px 0; border-top: 1px solid rgba(255,255,255,.22); font-size: 14px"><span>{{ r.time }}</span><span style="flex: 1">{{ r.note }}</span><strong>{{ r.delta }}</strong></div></sc-for>
           </div>
         </div>
@@ -126,14 +126,14 @@ a{color:#2563EB}a:hover{color:#1D4ED8}
 <sc-if value="{{ isStats }}" hint-placeholder-val="{{ false }}">
 <main class="wrap">
   <div class="head">
-    <h1>Auswertung</h1>
+    <h1>Insights</h1>
     <div style="display: flex; flex-wrap: wrap; gap: 8px">
       <div class="seg"><sc-for list="{{ sTabs }}" as="p" hint-placeholder-count="5"><button onClick="{{ p.pick }}" style="background: {{ p.bg }}; color: {{ p.fg }}">{{ p.label }}</button></sc-for></div>
       <button class="btn">CSV</button>
-      <button class="dark" onClick="{{ goReport }}">Bericht</button>
+      <button class="dark" onClick="{{ goReport }}">Report</button>
     </div>
   </div>
-  <sc-if value="{{ isFree }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px"><label>Von <input type="date" value="2026-10-01" style="height: 44px; border: 1px solid #D0D4DA; border-radius: 12px; padding: 0 10px"></label><label>Bis <input type="date" value="2026-12-08" style="height: 44px; border: 1px solid #D0D4DA; border-radius: 12px; padding: 0 10px"></label></div></sc-if>
+  <sc-if value="{{ isFree }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px"><label>From <input type="date" value="2026-10-01" style="height: 44px; border: 1px solid #D0D4DA; border-radius: 12px; padding: 0 10px"></label><label>To <input type="date" value="2026-12-08" style="height: 44px; border: 1px solid #D0D4DA; border-radius: 12px; padding: 0 10px"></label></div></sc-if>
   <div style="display: flex; flex-wrap: wrap; gap: 6px">
     <sc-for list="{{ chips }}" as="ch" hint-placeholder-count="6"><button onClick="{{ ch.pick }}" style="padding: 0 14px; border-radius: 22px; border: 1.5px solid {{ ch.color }}; background: {{ ch.bg }}; color: {{ ch.fg }}; font-size: 13px; font-weight: 600">{{ ch.name }}</button></sc-for>
   </div>
@@ -141,7 +141,7 @@ a{color:#2563EB}a:hover{color:#1D4ED8}
     <sc-for list="{{ kpis }}" as="k" hint-placeholder-count="5"><div class="card" style="gap: 2px; padding: 14px 16px"><span style="font-size: 12px; color: #5B616B">{{ k.l }}</span><span style="font-size: 30px; font-weight: 600; color: {{ k.c }}">{{ k.v }}</span><span style="font-size: 12px; color: #5B616B">{{ k.s }}</span></div></sc-for>
   </div>
   <div class="card">
-    <h2>Verlauf</h2>
+    <h2>Trend</h2>
     <div style="display: flex; align-items: flex-end; gap: 6px; height: 240px">
       <sc-for list="{{ cols }}" as="col" hint-placeholder-count="12">
         <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
@@ -154,35 +154,35 @@ a{color:#2563EB}a:hover{color:#1D4ED8}
   </div>
   <div class="two">
     <div class="card" style="overflow-x: auto">
-      <h2>Tabelle</h2>
+      <h2>Table</h2>
       <table style="width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums">
-        <thead><tr style="color: #5B616B"><th style="text-align: left; padding: 8px 6px; font-weight: 500">Zähler</th><sc-for list="{{ heads }}" as="h" hint-placeholder-count="6"><th style="text-align: right; padding: 8px 6px; font-weight: 500; white-space: nowrap">{{ h }}</th></sc-for><th style="text-align: right; padding: 8px 6px">Σ</th></tr></thead>
+        <thead><tr style="color: #5B616B"><th style="text-align: left; padding: 8px 6px; font-weight: 500">Counter</th><sc-for list="{{ heads }}" as="h" hint-placeholder-count="6"><th style="text-align: right; padding: 8px 6px; font-weight: 500; white-space: nowrap">{{ h }}</th></sc-for><th style="text-align: right; padding: 8px 6px">Σ</th></tr></thead>
         <tbody><sc-for list="{{ rows }}" as="r" hint-placeholder-count="5"><tr style="border-top: 1px solid #EDEFF2"><td style="padding: 10px 6px; white-space: nowrap"><span style="display: inline-block; width: 8px; height: 8px; border-radius: 4px; background: {{ r.color }}; margin-right: 8px"></span>{{ r.name }}</td><sc-for list="{{ r.v }}" as="x" hint-placeholder-count="6"><td style="text-align: right; padding: 10px 6px">{{ x }}</td></sc-for><td style="text-align: right; padding: 10px 6px; font-weight: 600">{{ r.sum }}</td></tr></sc-for></tbody>
       </table>
     </div>
     <div class="card">
-      <h2>Nach Kategorie</h2>
+      <h2>By category</h2>
       <sc-for list="{{ cats }}" as="k" hint-placeholder-count="2"><div style="display: flex; flex-direction: column; gap: 6px"><div style="display: flex; justify-content: space-between; font-size: 13px"><span>{{ k.name }}</span><strong>{{ k.v }} · {{ k.pct }} %</strong></div><div style="height: 10px; border-radius: 5px; background: #EDEFF2; overflow: hidden"><div style="height: 10px; width: {{ k.pct }}%; background: #15171A"></div></div></div></sc-for>
     </div>
   </div>
   <div class="card" style="overflow-x: auto">
-    <h2>Kalender · {{ heatName }}</h2>
+    <h2>Calendar · {{ heatName }}</h2>
     <div style="display: flex; gap: 3px">
       <sc-for list="{{ heat }}" as="w" hint-placeholder-count="40"><div style="display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 11px; max-width: 26px"><sc-for list="{{ w.days }}" as="d" hint-placeholder-count="7"><div style="aspect-ratio: 1; border-radius: 3px; background: {{ d.c }}"></div></sc-for></div></sc-for>
     </div>
-    <span style="font-size: 12px; color: #5B616B">Montag oben · je dunkler, desto mehr Zählungen. Zähler oben wählen, um die Farbe zu wechseln.</span>
+    <span style="font-size: 12px; color: #5B616B">Monday at the top · the darker, the more counts. Pick a counter above to change the colour.</span>
   </div>
 </main>
 </sc-if>
 
 <sc-if value="{{ isReport }}" hint-placeholder-val="{{ false }}">
 <main class="wrap">
-  <div class="head"><button class="btn" onClick="{{ goStats }}">‹ Auswertung</button><button class="dark">Drucken / als PDF speichern</button></div>
+  <div class="head"><button class="btn" onClick="{{ goStats }}">‹ Insights</button><button class="dark">Print / save as PDF</button></div>
   <div class="card" style="width: 100%; max-width: 820px; margin: 0 auto; padding: 32px; gap: 18px; border-radius: 4px">
-    <h1>Bericht November 2026</h1>
-    <span style="font-size: 14px; color: #5B616B">Vergleich mit Oktober 2026 · Monat oder Quartal wählbar</span>
+    <h1>Report November 2026</h1>
+    <span style="font-size: 14px; color: #5B616B">Compared with October 2026 · month or quarter</span>
     <table style="width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums">
-      <thead><tr style="color: #5B616B"><th style="text-align: left; padding: 8px 4px">Zähler</th><th style="text-align: right; padding: 8px 4px">Nov</th><th style="text-align: right; padding: 8px 4px">Okt</th><th style="text-align: right; padding: 8px 4px">Δ</th></tr></thead>
+      <thead><tr style="color: #5B616B"><th style="text-align: left; padding: 8px 4px">Counter</th><th style="text-align: right; padding: 8px 4px">Nov</th><th style="text-align: right; padding: 8px 4px">Oct</th><th style="text-align: right; padding: 8px 4px">Δ</th></tr></thead>
       <tbody><sc-for list="{{ report }}" as="r" hint-placeholder-count="5"><tr style="border-top: 1px solid #E1E4E8"><td style="padding: 10px 4px">{{ r.name }}</td><td style="text-align: right; font-weight: 600">{{ r.now }}</td><td style="text-align: right">{{ r.prev }}</td><td style="text-align: right">{{ r.delta }}</td></tr></sc-for></tbody>
     </table>
   </div>
@@ -191,12 +191,12 @@ a{color:#2563EB}a:hover{color:#1D4ED8}
 
 <sc-if value="{{ isSettings }}" hint-placeholder-val="{{ false }}">
 <main class="wrap">
-  <h1>Einstellungen</h1>
+  <h1>Settings</h1>
   <div class="cards">
-    <div class="card"><h2>Sprache und Darstellung</h2><div style="display: flex; flex-wrap: wrap; gap: 8px"><button class="dark">Deutsch</button><button class="btn">English</button></div><div style="display: flex; flex-wrap: wrap; gap: 8px"><button class="dark">System</button><button class="btn">Hell</button><button class="btn">Dunkel</button></div></div>
-    <div class="card"><h2>Kategorien</h2><input aria-label="Kategorie 1" value="Beruflich" style="height: 44px; border: 1px solid #D0D4DA; border-radius: 12px; padding: 0 12px"><input aria-label="Kategorie 2" value="Privat" style="height: 44px; border: 1px solid #D0D4DA; border-radius: 12px; padding: 0 12px"></div>
-    <div class="card"><h2>Archiv</h2><span style="font-size: 14px; color: #5B616B">Keine archivierten Zähler.</span></div>
-    <div class="card"><h2>Export &amp; Backup</h2><div style="display: flex; gap: 8px"><button class="btn">CSV exportieren</button><button class="btn">JSON-Backup</button></div><span style="font-size: 13px; color: #5B616B">Sync folgt in Etappe 3.</span></div>
+    <div class="card"><h2>Language and appearance</h2><div style="display: flex; flex-wrap: wrap; gap: 8px"><button class="dark">Deutsch</button><button class="btn">English</button></div><div style="display: flex; flex-wrap: wrap; gap: 8px"><button class="dark">System</button><button class="btn">Light</button><button class="btn">Dark</button></div></div>
+    <div class="card"><h2>Categories</h2><input aria-label="Category 1" value="Work" style="height: 44px; border: 1px solid #D0D4DA; border-radius: 12px; padding: 0 12px"><input aria-label="Category 2" value="Private" style="height: 44px; border: 1px solid #D0D4DA; border-radius: 12px; padding: 0 12px"></div>
+    <div class="card"><h2>Archive</h2><span style="font-size: 14px; color: #5B616B">No archived counters.</span></div>
+    <div class="card"><h2>Export &amp; Backup</h2><div style="display: flex; gap: 8px"><button class="btn">Export CSV</button><button class="btn">JSON backup</button></div><span style="font-size: 13px; color: #5B616B">Sync follows in stage 3.</span></div>
   </div>
 </main>
 </sc-if>
@@ -208,12 +208,12 @@ a{color:#2563EB}a:hover{color:#1D4ED8}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
 const C=[
-{id:'iv',name:'Kundeninterviews',cat:'Beruflich',color:'#2563EB',d:1,w:3,m:11,goal:5},
-{id:'ob',name:'Onboarding-Calls',cat:'Beruflich',color:'#0F766E',d:2,w:6,m:19,goal:8},
-{id:'pm',name:'Positive Momente',cat:'Beruflich',color:'#B45309',d:3,w:9,m:34,goal:0},
-{id:'dm',name:'Produkt-Demos',cat:'Beruflich',color:'#7C3AED',d:0,w:2,m:8,goal:3},
-{id:'sp',name:'Sport',cat:'Privat',color:'#15803D',d:1,w:3,m:12,goal:4}];
-const LAB={w:['KW 39','40','41','42','43','44','45','46','47','48','49','50'],m:['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'],q:['Q1/24','Q2','Q3','Q4','Q1/25','Q2','Q3','Q4','Q1/26','Q2','Q3','Q4'],y:['2022','2023','2024','2025','2026']};
+{id:'iv',name:'Customer interviews',cat:'Work',color:'#2563EB',d:1,w:3,m:11,goal:5},
+{id:'ob',name:'Onboarding calls',cat:'Work',color:'#0F766E',d:2,w:6,m:19,goal:8},
+{id:'pm',name:'Positive moments',cat:'Work',color:'#B45309',d:3,w:9,m:34,goal:0},
+{id:'dm',name:'Product demos',cat:'Work',color:'#7C3AED',d:0,w:2,m:8,goal:3},
+{id:'sp',name:'Workouts',cat:'Private',color:'#15803D',d:1,w:3,m:12,goal:4}];
+const LAB={w:['W39','40','41','42','43','44','45','46','47','48','49','50'],m:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],q:['Q1/24','Q2','Q3','Q4','Q1/25','Q2','Q3','Q4','Q1/26','Q2','Q3','Q4'],y:['2022','2023','2024','2025','2026']};
 class Component extends DCLogic {
   constructor(p){super(p);this.state={screen:'list',per:'d',sel:null,add:{},closed:{},sPer:'w',sSel:'all',log:[]};}
   bump(id,d){const s=this.state;const c=C.find(x=>x.id===id);const a=s.add[id]||0;if(c.d+a+d<0)return;
@@ -227,11 +227,11 @@ class Component extends DCLogic {
     const s=this.state,per=s.per;
     const seg=(on,label,pick)=>({label,pick,bg:on?'#fff':'transparent',fg:on?'#15171A':'#4A505A'});
     const go=screen=>()=>this.setState({screen,sel:null});
-    const items=C.map(c=>({...c,val:this.val(c,per),hasGoal:!!c.goal,pct:c.goal?Math.min(100,Math.round(this.val(c,'w')/c.goal*100)):0,goalTxt:this.val(c,'w')+'/'+c.goal+' diese Woche',
+    const items=C.map(c=>({...c,val:this.val(c,per),hasGoal:!!c.goal,pct:c.goal?Math.min(100,Math.round(this.val(c,'w')/c.goal*100)):0,goalTxt:this.val(c,'w')+'/'+c.goal+' this week',
       ring:s.sel===c.id?'0 0 0 3px #15171A':'none',inc:()=>this.bump(c.id,1),open:()=>this.setState({sel:c.id})}));
-    const groups=['Beruflich','Privat'].map(g=>{const its=items.filter(i=>i.cat===g);const open=!s.closed[g];return {name:g,items:its,open,mark:open?'▾':'▸',sum:its.reduce((a,i)=>a+i.val,0),toggle:()=>this.setState({closed:{...s.closed,[g]:open}})};});
+    const groups=['Work','Private'].map(g=>{const its=items.filter(i=>i.cat===g);const open=!s.closed[g];return {name:g,items:its,open,mark:open?'▾':'▸',sum:its.reduce((a,i)=>a+i.val,0),toggle:()=>this.setState({closed:{...s.closed,[g]:open}})};});
     const sel=items.find(i=>i.id===s.sel);
-    const sample=[{time:'Mo 10:30',note:'ACME: Pricing-Feedback',delta:'+1'},{time:'Fr 14:00',note:'',delta:'+1'},{time:'Do 09:15',note:'Müller GmbH',delta:'+1'}];
+    const sample=[{time:'Mon 10:30',note:'ACME: pricing feedback',delta:'+1'},{time:'Fri 14:00',note:'',delta:'+1'},{time:'Thu 09:15',note:'Miller Ltd',delta:'+1'}];
     const recent=[...s.log.filter(e=>e.id===s.sel),...sample].slice(0,5);
     const p=s.sPer==='f'?'w':s.sPer;const labels=LAB[p];const n=labels.length;
     const pool=s.sSel==='all'?C:C.filter(c=>c.id===s.sSel);
@@ -241,26 +241,26 @@ class Component extends DCLogic {
     const dl=tot[n-2]?Math.round((tot[n-1]-tot[n-2])/tot[n-2]*100):0;
     const goals=pool.filter(c=>c.goal);const reached=goals.filter(c=>this.val(c,'w')>=c.goal).length;
     const ink='#15171A';
-    const cats=['Beruflich','Privat'].map(g=>{const v=pool.reduce((a,c,j)=>c.cat===g?a+data[j].reduce((x,y)=>x+y,0):a,0);return {name:g,v,pct:Math.round(v/(sum||1)*100)};});
+    const cats=['Work','Private'].map(g=>{const v=pool.reduce((a,c,j)=>c.cat===g?a+data[j].reduce((x,y)=>x+y,0):a,0);return {name:g,v,pct:Math.round(v/(sum||1)*100)};});
     const hc=s.sSel==='all'?'#15171A':C.find(c=>c.id===s.sSel).color;
     const heat=Array.from({length:40},(_,w)=>({days:Array.from({length:7},(_,d)=>{const x=Math.abs(Math.sin((w+1)*7.3+d*3.1));const lv=d>4?(x>0.85?1:0):Math.floor(x*4);return {c:lv===0?'#EDEFF2':hc+['','55','99','FF'][lv]};})}));
-    const names={list:'Zähler',stats:'Auswertung',settings:'Einstellungen'};
+    const names={list:'Counters',stats:'Insights',settings:'Settings'};
     const cur=s.screen==='report'?'stats':s.screen;
     return {
       nav:Object.keys(names).map(k=>({label:names[k],pick:go(k),bg:cur===k?'#E8EEFD':'transparent',fg:cur===k?'#1D4ED8':'#4A505A',mfg:cur===k?'#2563EB':'#5B616B'})),
       isList:s.screen==='list',isStats:s.screen==='stats',isSettings:s.screen==='settings',isReport:s.screen==='report',showTabs:!sel,
-      perTabs:[['d','Heute'],['w','Woche'],['m','Monat']].map(([k,l])=>seg(per===k,l,()=>this.setState({per:k}))),
-      perLabel:{d:'Heute',w:'Diese Woche',m:'Dieser Monat'}[per],groups,
+      perTabs:[['d','Today'],['w','Week'],['m','Month']].map(([k,l])=>seg(per===k,l,()=>this.setState({per:k}))),
+      perLabel:{d:'Today',w:'This week',m:'This month'}[per],groups,
       hasSel:!!sel,selClass:sel?'hassel':'',sel:sel||items[0],recent,close:()=>this.setState({sel:null}),
       minus:()=>this.bump(s.sel,-1),
       undo:()=>{const i=s.log.findIndex(e=>e.id===s.sel);if(i<0)return;const e=s.log[i];this.setState({log:s.log.filter((_,j)=>j!==i),add:{...s.add,[s.sel]:(s.add[s.sel]||0)-e.d}});},
-      sTabs:[['w','Woche'],['m','Monat'],['q','Quartal'],['y','Jahr'],['f','Frei']].map(([k,l])=>seg(s.sPer===k,l,()=>this.setState({sPer:k}))),
+      sTabs:[['w','Week'],['m','Month'],['q','Quarter'],['y','Year'],['f','Custom']].map(([k,l])=>seg(s.sPer===k,l,()=>this.setState({sPer:k}))),
       isFree:s.sPer==='f',goReport:go('report'),goStats:go('stats'),
-      chips:[{id:'all',name:'Alle',color:ink},...C].map(c=>({name:c.name,color:c.color,bg:s.sSel===c.id?c.color:'#fff',fg:s.sSel===c.id?'#fff':ink,pick:()=>this.setState({sSel:c.id})})),
-      kpis:[{l:'Summe im Zeitraum',v:sum,s:labels[0]+' bis '+labels[n-1],c:ink},{l:'Ø pro Periode',v:(sum/n).toFixed(1).replace('.',','),s:'',c:ink},{l:'Stärkste Periode',v:tot[best],s:labels[best],c:ink},{l:'ggü. Vorperiode',v:(dl>0?'+':'')+dl+' %',s:labels[n-1]+' vs. '+labels[n-2],c:dl>=0?'#15803D':'#B91C1C'},{l:'Zielerreichung',v:goals.length?reached+'/'+goals.length:'–',s:'Wochenziele erreicht',c:ink}],
+      chips:[{id:'all',name:'All',color:ink},...C].map(c=>({name:c.name,color:c.color,bg:s.sSel===c.id?c.color:'#fff',fg:s.sSel===c.id?'#fff':ink,pick:()=>this.setState({sSel:c.id})})),
+      kpis:[{l:'Total in range',v:sum,s:labels[0]+' to '+labels[n-1],c:ink},{l:'Avg per period',v:(sum/n).toFixed(1),s:'',c:ink},{l:'Best period',v:tot[best],s:labels[best],c:ink},{l:'vs. previous',v:(dl>0?'+':'')+dl+' %',s:labels[n-1]+' vs. '+labels[n-2],c:dl>=0?'#15803D':'#B91C1C'},{l:'Goals reached',v:goals.length?reached+'/'+goals.length:'–',s:'weekly goals met',c:ink}],
       cols:tot.map((v,i)=>({total:v||'',l:labels[i],segs:pool.map((c,j)=>({h:Math.round(data[j][i]/mx*190),c:c.color}))})),
       heads:labels.slice(-6),rows:pool.map((c,j)=>({name:c.name,color:c.color,v:data[j].slice(-6),sum:data[j].slice(-6).reduce((a,b)=>a+b,0)})),
-      cats,heat,heatName:s.sSel==='all'?'Alle Zähler':pool[0].name,
+      cats,heat,heatName:s.sSel==='all'?'All counters':pool[0].name,
       report:C.map(c=>{const m=this.series(c,'m');const a=m[10],b=m[9];const d=b?Math.round((a-b)/b*100):0;return {name:c.name,now:a,prev:b,delta:(d>0?'+':'')+d+' %'};})
     };
   }

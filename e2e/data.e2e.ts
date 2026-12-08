@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { readFileSync } from 'node:fs'
 import { addCounter, expectAccessible, expectValue, go, open, tap } from './helpers'
 
 test('restores a downloaded backup on an empty device', async ({ page, browser }, info) => {
@@ -7,8 +8,8 @@ test('restores a downloaded backup on an empty device', async ({ page, browser }
   await open(page)
   await addCounter(page, 'Demos')
   await tap(page, 'Demos')
-  await go(page, 'Einstellungen')
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'JSON-Backup' }).click()])
+  await go(page, 'Settings')
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'JSON backup' }).click()])
   const file = info.outputPath('backup.json')
   await download.saveAs(file)
 
@@ -16,25 +17,25 @@ test('restores a downloaded backup on an empty device', async ({ page, browser }
   const other = await context.newPage()
   await open(other, '/#/settings')
   const choose = async (path: string | { name: string; mimeType: string; buffer: Buffer }) => {
-    const [chooser] = await Promise.all([other.waitForEvent('filechooser'), other.getByRole('button', { name: 'Backup importieren' }).click()])
+    const [chooser] = await Promise.all([other.waitForEvent('filechooser'), other.getByRole('button', { name: 'Import backup' }).click()])
     await chooser.setFiles(path)
   }
 
   await choose({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"app":"other"}') })
-  await expect(other.getByText('kein gültiges Notch-Backup')).toBeVisible()
+  await expect(other.getByText('not a valid Notch backup')).toBeVisible()
 
   await choose(file)
-  await expect(other.getByRole('dialog')).toContainText('Zähler: 1, Zählungen: 1')
+  await expect(other.getByRole('dialog')).toContainText('Counters: 1, counts: 1')
   await expectAccessible(other)
-  await other.getByRole('dialog').getByRole('button', { name: 'Importieren' }).click()
-  await expect(other.getByText('Import abgeschlossen')).toBeVisible()
-  await go(other, 'Zähler')
+  await other.getByRole('dialog').getByRole('button', { name: 'Import', exact: true }).click()
+  await expect(other.getByText('Import finished')).toBeVisible()
+  await go(other, 'Counters')
   await expectValue(other, 'Demos', 1)
 
-  await go(other, 'Einstellungen')
+  await go(other, 'Settings')
   await choose(file)
-  await other.getByRole('dialog').getByRole('button', { name: 'Importieren' }).click()
-  await expect(other.getByText('Nichts zu übernehmen')).toBeVisible()
+  await other.getByRole('dialog').getByRole('button', { name: 'Import', exact: true }).click()
+  await expect(other.getByText('Nothing to take over')).toBeVisible()
   await context.close()
 })
 
@@ -42,11 +43,11 @@ test('shows insights and a report', async ({ page }) => {
   await open(page)
   await addCounter(page, 'Calls')
   await tap(page, 'Calls')
-  await go(page, 'Auswertung')
+  await go(page, 'Insights')
   await expect(page.getByRole('table').first()).toContainText('Calls')
   await expectAccessible(page)
   await page.evaluate(() => (location.hash = '#/report'))
-  await expect(page.getByRole('button', { name: 'Drucken / als PDF speichern' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Print / save as PDF' })).toBeVisible()
   await expectAccessible(page)
 })
 
@@ -56,7 +57,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await open(page)
     await addCounter(page, 'Calls')
     await expectAccessible(page)
-    await page.getByRole('button', { name: 'Details zu Calls' }).click()
+    await page.getByRole('button', { name: 'Details for Calls' }).click()
     await expectAccessible(page)
     await open(page, '/#/settings')
     await expectAccessible(page)
@@ -65,8 +66,14 @@ for (const scheme of ['light', 'dark'] as const) {
 
 test('remembers the click sound per device', async ({ page }) => {
   await open(page, '/#/settings')
-  const group = page.getByRole('group', { name: 'Klick-Ton' })
-  await group.getByRole('button', { name: 'An' }).click()
+  const group = page.getByRole('group', { name: 'Click sound' })
+  await group.getByRole('button', { name: 'On' }).click()
   await page.reload()
-  await expect(group.getByRole('button', { name: 'An' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(group.getByRole('button', { name: 'On' })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('shows the version in the settings', async ({ page }) => {
+  const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }
+  await open(page, '/#/settings')
+  await expect(page.getByText(`Version ${version.split('.').slice(0, 2).join('.')}`, { exact: true })).toBeVisible()
 })

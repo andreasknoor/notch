@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { TAGLINE } from '../brand'
 import { goalProgress, periodTotal, type DayTotals } from '../domain/aggregate'
 import type { Period } from '../domain/time'
 import type { Category, Counter } from '../domain/types'
@@ -45,7 +46,9 @@ export function CounterList({ categories, counters, totals, today, period, onPer
 
       {counters.length === 0 ? (
         <div className="card empty">
-          <p className="claim">{t('app.tagline')}</p>
+          <p className="claim" lang="en">
+            {TAGLINE}
+          </p>
           <h2>{t('list.emptyTitle')}</h2>
           <p>{t('list.emptyText')}</p>
           <button type="button" className="button primary" onClick={() => navigate('new')}>

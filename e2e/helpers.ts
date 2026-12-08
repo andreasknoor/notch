@@ -6,20 +6,20 @@ export async function open(page: Page, path = '/') {
   await page.locator('.brand').waitFor()
 }
 
-export const go = (page: Page, label: 'Zähler' | 'Auswertung' | 'Einstellungen') =>
+export const go = (page: Page, label: 'Counters' | 'Insights' | 'Settings') =>
   page.locator('.nav').getByRole('button', { name: label, exact: true }).click()
 
 export async function addCounter(page: Page, name: string) {
   await page.evaluate(() => (location.hash = '#/new'))
   await page.getByLabel('Name', { exact: true }).fill(name)
-  await page.getByRole('button', { name: 'Speichern' }).click()
+  await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText(name).first()).toBeVisible()
 }
 
 export const tap = (page: Page, name: string) => page.getByRole('button', { name: new RegExp(`^${name}: \\+`) }).click()
 
 export const expectValue = (page: Page, name: string, value: number) =>
-  expect(page.getByRole('button', { name: new RegExp(`^${name}: \\+\\d+, aktuell ${value}$`) })).toBeVisible()
+  expect(page.getByRole('button', { name: new RegExp(`^${name}: \\+\\d+, currently ${value}$`) })).toBeVisible()
 
 /** WCAG A/AA by axe, plus the project's 44 px minimum for touch targets. */
 export async function expectAccessible(page: Page) {

@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Variante A: Farbliste</title>
+<title>Variant A: colour list</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -23,8 +23,7 @@ a{color:#2563EB}a:hover{color:#1D4ED8}
   <div style="display: flex; align-items: center; justify-content: space-between; padding: 20px 16px 8px">
     <h1 style="margin: 0; font-size: 28px; font-weight: 700">{{ t.counters }}</h1>
     <div style="display: flex; gap: 8px">
-      <button onClick="{{ toggleLang }}" aria-label="Sprache wechseln" style="height: 44px; min-width: 44px; border: 0; border-radius: 22px; background: #FFFFFF; font-size: 13px; font-weight: 600; color: #15171A">{{ langLabel }}</button>
-      <button aria-label="Neuer Zähler" style="height: 44px; width: 44px; border: 0; border-radius: 22px; background: #15171A; color: #FFFFFF; font-size: 24px; line-height: 1">+</button>
+      <button aria-label="New counter" style="height: 44px; width: 44px; border: 0; border-radius: 22px; background: #15171A; color: #FFFFFF; font-size: 24px; line-height: 1">+</button>
     </div>
   </div>
   <div style="display: flex; margin: 4px 16px 12px; background: #E4E6EA; border-radius: 12px; padding: 3px">
@@ -72,7 +71,7 @@ a{color:#2563EB}a:hover{color:#1D4ED8}
 <sc-if value="{{ isDetail }}" hint-placeholder-val="{{ false }}">
 <div style="display: flex; flex-direction: column; flex: 1; min-height: 0; background: {{ sel.color }}; color: #FFFFFF">
   <div style="display: flex; align-items: center; gap: 8px; padding: 16px">
-    <button onClick="{{ goList }}" aria-label="Zurück" style="width: 44px; height: 44px; border: 0; border-radius: 22px; background: rgba(255,255,255,0.2); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 16 16"><path d="M10 3.5 5.5 8 10 12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+    <button onClick="{{ goList }}" aria-label="Back" style="width: 44px; height: 44px; border: 0; border-radius: 22px; background: rgba(255,255,255,0.2); color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 16 16"><path d="M10 3.5 5.5 8 10 12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
     <div style="flex: 1; font-size: 18px; font-weight: 600; text-align: center">{{ sel.name }}</div>
     <div style="width: 44px"></div>
   </div>
@@ -84,7 +83,7 @@ a{color:#2563EB}a:hover{color:#1D4ED8}
     <button style="height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: rgba(255,255,255,0.2); color: #FFFFFF; font-size: 14px; font-weight: 600">{{ t.backdate }}</button>
   </div>
   <div style="display: flex; justify-content: center">
-    <button onClick="{{ selInc }}" aria-label="Plus eins" style="width: 168px; height: 168px; border: 0; border-radius: 84px; background: rgba(255,255,255,0.92); color: {{ sel.color }}; font-size: 64px; font-weight: 300">+1</button>
+    <button onClick="{{ selInc }}" aria-label="Plus one" style="width: 168px; height: 168px; border: 0; border-radius: 84px; background: rgba(255,255,255,0.92); color: {{ sel.color }}; font-size: 64px; font-weight: 300">+1</button>
   </div>
   <div style="margin: 20px 16px 0; display: flex; gap: 8px">
     <label for="note" style="position: absolute; left: -9999px">{{ t.note }}</label>
@@ -197,19 +196,18 @@ a{color:#2563EB}a:hover{color:#1D4ED8}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
 const C=[
-{id:'iv',de:'Kundeninterviews',en:'Customer interviews',cat:'job',color:'#2563EB',d:1,w:3,m:11,goal:5},
-{id:'ob',de:'Onboarding-Calls',en:'Onboarding calls',cat:'job',color:'#0F766E',d:2,w:6,m:19,goal:8},
-{id:'pm',de:'Positive Momente',en:'Positive moments',cat:'job',color:'#B45309',d:3,w:9,m:34,goal:0},
-{id:'dm',de:'Produkt-Demos',en:'Product demos',cat:'job',color:'#7C3AED',d:0,w:2,m:8,goal:3},
-{id:'sp',de:'Sport',en:'Workouts',cat:'priv',color:'#15803D',d:1,w:3,m:12,goal:4}];
+{id:'iv',en:'Customer interviews',cat:'job',color:'#2563EB',d:1,w:3,m:11,goal:5},
+{id:'ob',en:'Onboarding calls',cat:'job',color:'#0F766E',d:2,w:6,m:19,goal:8},
+{id:'pm',en:'Positive moments',cat:'job',color:'#B45309',d:3,w:9,m:34,goal:0},
+{id:'dm',en:'Product demos',cat:'job',color:'#7C3AED',d:0,w:2,m:8,goal:3},
+{id:'sp',en:'Workouts',cat:'priv',color:'#15803D',d:1,w:3,m:12,goal:4}];
 const T={
-de:{counters:'Zähler',today:'Heute',week:'Woche',month:'Monat',quarter:'Quartal',job:'Beruflich',priv:'Privat',stats:'Auswertung',sync:'Sync & Daten',perWeek:'diese Woche',undo:'Rückgängig',backdate:'Nachtragen',note:'Notiz zur letzten Zählung',save:'Speichern',recent:'Letzte Zählungen',tapHint:'Tippen auf einen Zähler = +1 · Pfeil = Details',current:'Aktuell',avg:'Ø',prev:'ggü. Vorperiode',byCat:'Nach Kategorie',csv:'CSV exportieren',report:'Bericht drucken',all:'Alle',enable:'Sync aktivieren',yourKey:'Dein Sync-Key',copy:'Kopieren',link:'Als Link teilen',connect:'Mit vorhandenem Key verbinden',connectHint:'Key von einem anderen Gerät eintippen oder einfügen',connectBtn:'Verbinden',scan:'QR scannen',backup:'Export & Backup',offT:'Nur auf diesem Gerät',offX:'Deine Daten liegen lokal im Browser. Kein Account nötig. Für ein zweites Gerät aktivierst du Sync und bekommst einen Key.',onT:'Sync aktiv',onX:'Gib diesen Key auf dem anderen Gerät ein oder scanne den QR-Code. Bewahre ihn im Passwortmanager auf.',tCount:'Zähler',now:'Heute'},
 en:{counters:'Counters',today:'Today',week:'Week',month:'Month',quarter:'Quarter',job:'Work',priv:'Private',stats:'Insights',sync:'Sync & data',perWeek:'this week',undo:'Undo',backdate:'Backdate',note:'Note for last count',save:'Save',recent:'Recent counts',tapHint:'Tap a counter = +1 · Arrow = details',current:'Current',avg:'Avg',prev:'vs. previous',byCat:'By category',csv:'Export CSV',report:'Print report',all:'All',enable:'Turn on sync',yourKey:'Your sync key',copy:'Copy',link:'Share as link',connect:'Connect with existing key',connectHint:'Type or paste the key from another device',connectBtn:'Connect',scan:'Scan QR',backup:'Export & backup',offT:'This device only',offX:'Your data stays in this browser. No account needed. For a second device, turn on sync to get a key.',onT:'Sync on',onX:'Enter this key on the other device or scan the QR code. Keep it in your password manager.',tCount:'Counters',now:'Today'}};
-const LBL={w:{de:['KW 43','44','45','46','47','48','49','50'],en:['W43','44','45','46','47','48','49','50']},m:{de:['Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'],en:['May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']},q:{de:['Q1/25','Q2','Q3','Q4','Q1/26','Q2','Q3','Q4'],en:['Q1/25','Q2','Q3','Q4','Q1/26','Q2','Q3','Q4']}};
+const LBL={w:{en:['W43','44','45','46','47','48','49','50']},m:{en:['May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']},q:{en:['Q1/25','Q2','Q3','Q4','Q1/26','Q2','Q3','Q4']}};
 class Component extends DCLogic {
   constructor(p){super(p);const counts={};C.forEach(c=>counts[c.id]={d:c.d,w:c.w,m:c.m});
-    this.state={lang:'de',screen:'list',per:'d',sel:'iv',counts,closed:{},note:'',sPer:'w',sSel:'all',sync:false,
-      log:[{cid:'iv',time:'Mo 10:30',delta:1,note:'ACME: Feedback zum Pricing'},{cid:'iv',time:'Di 14:00',delta:1,note:''},{cid:'iv',time:'09:15',delta:1,note:'Müller GmbH'}]};}
+    this.state={lang:'en',screen:'list',per:'d',sel:'iv',counts,closed:{},note:'',sPer:'w',sSel:'all',sync:false,
+      log:[{cid:'iv',time:'Mon 10:30',delta:1,note:'ACME: pricing feedback'},{cid:'iv',time:'Tue 14:00',delta:1,note:''},{cid:'iv',time:'09:15',delta:1,note:'Miller Ltd'}]};}
   bump(id,dl){const s=this.state;const v=s.counts[id];if(dl<0&&v.d<=0)return;
     const n={d:v.d+dl,w:v.w+dl,m:v.m+dl};const d=new Date();const tm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
     this.setState({counts:{...s.counts,[id]:n},log:dl>0?[...s.log,{cid:id,time:tm,delta:1,note:''}]:s.log});}
@@ -231,8 +229,7 @@ class Component extends DCLogic {
     const cm=Math.max(...cats.map(k=>k.v),1);cats.forEach(k=>k.pct=Math.round(k.v/cm*100));
     const chips=[{id:'all',name:t.all,color:'#15171A'},...C.map(c=>({id:c.id,name:c[L],color:c.color}))].map(ch=>({...ch,bg:s.sSel===ch.id?ch.color:'#FFFFFF',fg:s.sSel===ch.id?'#FFFFFF':'#15171A',pick:()=>this.setState({sSel:ch.id})}));
     const sc=s.screen;
-    return {t,langLabel:L==='de'?'EN':'DE',toggleLang:()=>this.setState({lang:L==='de'?'en':'de'}),
-      isList:sc==='list',isDetail:sc==='detail',isStats:sc==='stats',isSync:sc==='sync',showTabs:sc!=='detail',
+    return {t,isList:sc==='list',isDetail:sc==='detail',isStats:sc==='stats',isSync:sc==='sync',showTabs:sc!=='detail',
       perTabs:[seg(per,'d',t.today,()=>this.setState({per:'d'})),seg(per,'w',t.week,()=>this.setState({per:'w'})),seg(per,'m',t.month,()=>this.setState({per:'m'}))],
       perLabel:per==='d'?t.today:per==='w'?t.week:t.month,groups,sel:selC,recent,note:s.note,
       goList:()=>this.setState({screen:'list'}),selInc:()=>this.bump(s.sel,1),selMinus:()=>this.bump(s.sel,-1),
@@ -241,7 +238,7 @@ class Component extends DCLogic {
       saveNote:()=>{const i=s.log.map(e=>e.cid).lastIndexOf(s.sel);if(i<0)return;const lg=s.log.slice();lg[i]={...lg[i],note:s.note};this.setState({log:lg,note:''});},
       sPerTabs:[seg(s.sPer,'w',t.week,()=>this.setState({sPer:'w'})),seg(s.sPer,'m',t.month,()=>this.setState({sPer:'m'})),seg(s.sPer,'q',t.quarter,()=>this.setState({sPer:'q'}))],
       chips,curLabel:LBL[s.sPer][L][7],cats,
-      st:{last,avg:(vals.reduce((a,b)=>a+b,0)/8).toFixed(1).replace('.',L==='de'?',':'.'),delta:(dlt>0?'+':'')+dlt+' %',dColor:dlt>=0?'#15803D':'#B91C1C',
+      st:{last,avg:(vals.reduce((a,b)=>a+b,0)/8).toFixed(1),delta:(dlt>0?'+':'')+dlt+' %',dColor:dlt>=0?'#15803D':'#B91C1C',
         bars:vals.map((v,i)=>({v,h:Math.max(4,Math.round(v/mx*120)),c:i===7?col:col+'66',l:LBL[s.sPer][L][i]}))},
       syncOff:!s.sync,syncOn:s.sync,syncTitle:s.sync?t.onT:t.offT,syncText:s.sync?t.onX:t.offX,enableSync:()=>this.setState({sync:true}),
       tabs:[['list',t.tCount],['stats',t.stats],['sync',t.sync]].map(([k,l])=>({label:l,fg:sc===k?'#2563EB':'#5B616B',pick:()=>this.setState({screen:k})}))};

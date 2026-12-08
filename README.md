@@ -1,34 +1,67 @@
 # Notch
 
-Kostenlose, werbefreie PWA zum Zählen beruflicher Dinge. Konzept: `docs/SPEC.md`.
+**Count what matters.**
 
-## Entwickeln
+A free, ad-free progressive web app for counting work things, such as customer interviews, onboarding calls or
+positive moments, and for turning those numbers into insights and reports.
+
+**Live:** https://notch.andreasknoor.com
+
+![Notch on a desktop screen: the counter list grouped by category, with the detail panel of one counter](docs/screenshots/desktop.png)
+
+<p>
+  <img src="docs/screenshots/phone-counters.png" alt="Notch on a phone: counters" width="260">
+  <img src="docs/screenshots/phone-insights.png" alt="Notch on a phone: insights" width="260">
+</p>
+
+The screenshots show sample data.
+
+## Features
+
+- **One tap counts.** Counters with colours, categories, step sizes and goals; undo, backdating, notes, archive.
+- **Insights:** week, month, quarter, year or a custom range, charts, comparison with the previous period, calendar
+  heatmap and a printable report.
+- **Offline-first:** everything is stored in the browser. No account, no tracking, no ads.
+- **Optional sync** between devices with a sync key (QR code, text or link).
+- **Yours to keep:** CSV export, JSON backup and import.
+- German and English, light and dark mode, installable on the home screen.
+
+## Development
 
 ```sh
 npm install
-npm run dev       # Entwicklungsserver, inkl. lokaler Sync-API (eingebettetes Postgres in .dev-db/)
-npm test          # Unit-Tests (Vitest)
-npm run e2e       # Browser-Tests (Playwright); einmalig vorher: npx playwright install chromium webkit
-npm run build     # Typprüfung und Produktions-Build nach dist/
-npm run preview   # Build lokal ansehen, inkl. Service Worker
+npm run dev       # dev server, including a local sync API (embedded Postgres in .dev-db/)
+npm test          # unit tests (Vitest)
+npm run e2e       # browser tests (Playwright); once before: npx playwright install chromium webkit
+npm run build     # type check and production build into dist/
+npm run preview   # view the build locally, including the service worker
 ```
 
-Zum Testen des Sync lokal: die App in zwei Browser-Profilen (oder einem privaten Fenster) öffnen.
+The dev server offers a button that loads sample data. To try sync locally, open the app in two browser profiles
+(or a private window). Development and tests never contact the cloud databases.
 
-## Stand
-Etappen 1 bis 4 sind umgesetzt (lokal, Auswertung, Sync, Feinschliff), siehe `docs/PLAN-etappe-*.md`.
-Live: https://notch.andreasknoor.com (ein Push auf `main` deployt automatisch).
-Ohne eingeschalteten Sync spricht die App mit keinem Server.
+Stack: Vite, React, TypeScript, Dexie (IndexedDB), vite-plugin-pwa, Vercel Functions, Neon, Upstash Redis.
+
+## Documentation
+
+- [Concept and specification](docs/SPEC.md)
+- Plans for the stages: [1](docs/PLAN-stage-1.md), [2](docs/PLAN-stage-2.md), [3](docs/PLAN-stage-3.md),
+  [4](docs/PLAN-stage-4.md)
+- [Design reference](docs/prototype/README.md)
 
 ## Deployment (Vercel Hobby)
-1. **Neon:** eigenes Projekt, Region Frankfurt, Compute min = max = 0,25 CU. Connection-String nach `.env.local`
-   (Vorlage: `.env.example`), dann einmalig `npm run db:setup`.
-2. **Upstash:** Redis-Datenbank im Free-Plan, Region Frankfurt; REST-URL und -Token.
-3. **Vercel:** Projekt anlegen, die drei Variablen aus `.env.example` setzen, deployen. `vercel.json` legt die
-   Region `fra1` fest.
 
-## Neon-Verbrauch prüfen (Zielwert unter 5 CU-h im Monat)
-Neon-Konsole → Projekt → **Monitoring / Usage**: „Compute“ zeigt die verbrauchten CU-Stunden des Monats.
-Im Diagramm der Compute-Aktivität ist jeder Block ein Weckvorgang; an einem normalen Tag sollten es höchstens
-10 sein. Ein Weckvorgang kostet rund 0,02 CU-h. Deutlich höhere Werte deuten auf eine Verletzung von
-Spec, Abschnitt 5a hin (die Simulation dazu ist `tests/acceptance.test.ts`).
+A push to `main` deploys automatically. To set up from scratch:
+
+1. **Neon:** own project, region Frankfurt, compute min = max = 0.25 CU. Put the connection string into
+   `.env.local` (template: `.env.example`), then run `npm run db:setup` once.
+2. **Upstash:** Redis database on the free plan, region Frankfurt; REST URL and token.
+3. **Vercel:** create the project, set the variables from `.env.example` for Production only, deploy.
+   `vercel.json` sets the region `fra1`.
+
+## Checking Neon consumption (target: under 5 CU-h per month)
+
+Neon console → project → **Monitoring / Usage**: "Compute" shows the CU-hours used this month. In the compute
+activity chart every block is one wake-up; on a normal day there should be at most 10. One wake-up costs about
+0.02 CU-h. Clearly higher values point to a violation of section 5a of the specification (the simulation for it is
+`tests/acceptance.test.ts`).

@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Auswertung Desktop</title>
+<title>Insights desktop</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -20,7 +20,6 @@ button{font-family:inherit;cursor:pointer}
   <aside style="flex: 1 1 260px; max-width: 300px; background: #FFFFFF; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
     <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 6px">
       <span style="font-size: 18px; font-weight: 700">{{ t.counters }}</span>
-      <button onClick="{{ toggleLang }}" aria-label="Sprache wechseln" style="height: 36px; min-width: 44px; border: 1px solid #DDE1E6; border-radius: 18px; background: #FFFFFF; font-size: 12px; font-weight: 600">{{ langLabel }}</button>
     </div>
     <sc-for list="{{ items }}" as="c" hint-placeholder-count="5">
       <button onClick="{{ c.inc }}" style="display: flex; align-items: center; gap: 10px; border: 0; border-radius: 12px; background: {{ c.color }}; color: #FFFFFF; padding: 10px 12px; text-align: left; min-height: 52px">
@@ -97,33 +96,31 @@ button{font-family:inherit;cursor:pointer}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1330,"height":900}}'>
 const C=[
-{id:'iv',de:'Kundeninterviews',en:'Customer interviews',cat:'job',color:'#2563EB',d:1,w:3,m:11},
-{id:'ob',de:'Onboarding-Calls',en:'Onboarding calls',cat:'job',color:'#0F766E',d:2,w:6,m:19},
-{id:'pm',de:'Positive Momente',en:'Positive moments',cat:'job',color:'#B45309',d:3,w:9,m:34},
-{id:'dm',de:'Produkt-Demos',en:'Product demos',cat:'job',color:'#7C3AED',d:0,w:2,m:8},
-{id:'sp',de:'Sport',en:'Workouts',cat:'priv',color:'#15803D',d:1,w:3,m:12}];
-const T={de:{counters:'Zähler',hint:'Klick = +1 heute',title:'Auswertung',print:'Bericht drucken / PDF',trend:'Verlauf',table:'Tabelle',counter:'Zähler',byCat:'Nach Kategorie',catHint:'Kategorie ist optional; Zähler ohne Kategorie erscheinen unter „Ohne“.',job:'Beruflich',priv:'Privat',total:'Summe im Zeitraum',avg:'Ø pro Periode',best:'Stärkste Periode',prev:'ggü. Vorperiode',w:'Wochen',m:'Monate',q:'Quartale',y:'Jahre',per:{w:'Woche',m:'Monat',q:'Quartal',y:'Jahr'}},
-en:{counters:'Counters',hint:'Click = +1 today',title:'Insights',print:'Print report / PDF',trend:'Trend',table:'Table',counter:'Counter',byCat:'By category',catHint:'Category is optional; counters without one show up under “None”.',job:'Work',priv:'Private',total:'Total in range',avg:'Avg per period',best:'Best period',prev:'vs. previous',w:'Weeks',m:'Months',q:'Quarters',y:'Years',per:{w:'week',m:'month',q:'quarter',y:'year'}}};
-const LB={w:n=>'KW '+(39+n),m:(n,L)=>(L==='de'?['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez']:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'])[n],q:n=>'Q'+(n%4+1)+'/'+(24+Math.floor(n/4)),y:n=>String(2015+n)};
+{id:'iv',en:'Customer interviews',cat:'job',color:'#2563EB',d:1,w:3,m:11},
+{id:'ob',en:'Onboarding calls',cat:'job',color:'#0F766E',d:2,w:6,m:19},
+{id:'pm',en:'Positive moments',cat:'job',color:'#B45309',d:3,w:9,m:34},
+{id:'dm',en:'Product demos',cat:'job',color:'#7C3AED',d:0,w:2,m:8},
+{id:'sp',en:'Workouts',cat:'priv',color:'#15803D',d:1,w:3,m:12}];
+const T={en:{counters:'Counters',hint:'Click = +1 today',title:'Insights',print:'Print report / PDF',trend:'Trend',table:'Table',counter:'Counter',byCat:'By category',catHint:'Category is optional; counters without one show up under “None”.',job:'Work',priv:'Private',total:'Total in range',avg:'Avg per period',best:'Best period',prev:'vs. previous',w:'Weeks',m:'Months',q:'Quarters',y:'Years',per:{w:'week',m:'month',q:'quarter',y:'year'}}};
+const LB={w:n=>'W'+(39+n),m:n=>['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][n],q:n=>'Q'+(n%4+1)+'/'+(24+Math.floor(n/4)),y:n=>String(2015+n)};
 class Component extends DCLogic {
-  constructor(p){super(p);const counts={};C.forEach(c=>counts[c.id]={d:c.d,w:c.w,m:c.m});this.state={lang:'de',per:'w',counts};}
+  constructor(p){super(p);const counts={};C.forEach(c=>counts[c.id]={d:c.d,w:c.w,m:c.m});this.state={lang:'en',per:'w',counts};}
   val(c,p,i,n){const base=p==='w'?c.w:p==='m'?c.m:p==='q'?c.m*3:c.m*11;const k=c.id.charCodeAt(0)+c.id.charCodeAt(1);
     if(i===n-1)return p==='w'?this.state.counts[c.id].w:p==='m'?this.state.counts[c.id].m:Math.round(base*0.9)+(this.state.counts[c.id].d-c.d);
     if(p==='y'&&i<n-3)return 0;return Math.max(0,Math.round(base*(0.5+0.65*Math.abs(Math.sin((i+2)*k)))));}
   renderVals(){
     const s=this.state,L=s.lang,t=T[L],p=s.per;const n=12;
-    const lab=i=>p==='y'?LB.y(i):p==='q'?LB.q(i):p==='m'?LB.m(i,L):LB.w(i);
+    const lab=i=>p==='y'?LB.y(i):p==='q'?LB.q(i):p==='m'?LB.m(i):LB.w(i);
     const data=C.map(c=>Array.from({length:n},(_,i)=>this.val(c,p,i,n)));
     const tot=Array.from({length:n},(_,i)=>data.reduce((a,r)=>a+r[i],0));const mx=Math.max(...tot,1);
     const cols=tot.map((v,i)=>({total:v||'',l:lab(i),segs:C.map((c,j)=>({h:Math.round(data[j][i]/mx*180),c:c.color}))}));
     const sum=tot.reduce((a,b)=>a+b,0);const nz=tot.filter(x=>x>0).length||1;const bi=tot.indexOf(Math.max(...tot));
     const dl=tot[n-2]?Math.round((tot[n-1]-tot[n-2])/tot[n-2]*100):0;
-    const fmt=x=>L==='de'?String(x).replace('.',','):String(x);
+    const fmt=x=>String(x);
     const cats=['job','priv'].map(g=>{const v=C.reduce((a,c,j)=>c.cat===g?a+data[j].reduce((x,y)=>x+y,0):a,0);return {name:t[g],v};});
     cats.forEach(k=>{k.pct=Math.round(k.v/(sum||1)*100);k.share=k.pct+' %';});
     const heads=Array.from({length:6},(_,i)=>lab(n-6+i));
-    return {t,langLabel:L==='de'?'EN':'DE',toggleLang:()=>this.setState({lang:L==='de'?'en':'de'}),
-      items:C.map(c=>({name:c[L],color:c.color,d:s.counts[c.id].d,inc:()=>{const v=s.counts[c.id];this.setState({counts:{...s.counts,[c.id]:{d:v.d+1,w:v.w+1,m:v.m+1}}});}})),
+    return {t,items:C.map(c=>({name:c[L],color:c.color,d:s.counts[c.id].d,inc:()=>{const v=s.counts[c.id];this.setState({counts:{...s.counts,[c.id]:{d:v.d+1,w:v.w+1,m:v.m+1}}});}})),
       perTabs:['w','m','q','y'].map(k=>({label:t[k],bg:p===k?'#FFFFFF':'transparent',fg:p===k?'#15171A':'#5B616B',pick:()=>this.setState({per:k})})),
       kpis:[{l:t.total,v:sum,s:'',c:'#5B616B'},{l:t.avg,v:fmt((sum/nz).toFixed(1)),s:'',c:'#5B616B'},{l:t.best,v:tot[bi],s:lab(bi),c:'#5B616B'},{l:t.prev,v:(dl>0?'+':'')+dl+' %',s:lab(n-1)+' vs. '+lab(n-2),c:dl>=0?'#15803D':'#B91C1C'}],
       legend:C.map(c=>({name:c[L],color:c.color})),cols,heads,

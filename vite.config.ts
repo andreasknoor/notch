@@ -1,9 +1,14 @@
 import react from '@vitejs/plugin-react'
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { syncDevApi } from './server/devApi.js'
 
+// shown as major.minor; see the versioning rule in CLAUDE.md
+const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
+
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(version.split('.').slice(0, 2).join('.')) },
   plugins: [
     react(),
     syncDevApi(),

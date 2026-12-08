@@ -1,3 +1,4 @@
+import { TAGLINE } from '../brand'
 import * as repo from '../db/repo'
 import { useI18n } from '../i18n'
 import { Icon } from './components'
@@ -21,7 +22,9 @@ export function AppBar({ current, hideTabsOnPhone }: { current: '' | 'stats' | '
         <img src="/icon.svg" alt="" width="32" height="32" />
         <span className="brand-text">
           Notch
-          <span className="tagline">{t('app.tagline')}</span>
+          <span className="tagline" lang="en">
+            {TAGLINE}
+          </span>
         </span>
       </button>
       <nav className={hideTabsOnPhone ? 'nav hide-on-phone' : 'nav'}>

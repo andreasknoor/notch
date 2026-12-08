@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { VERSION } from '../brand'
 import * as repo from '../db/repo'
 import { createBackup } from '../domain/backup'
 import { eventsCsv } from '../domain/csv'
@@ -129,6 +130,8 @@ export function SettingsScreen({ data, settings, sync, pending, revealKey }: Pro
         </section>
         {DemoCard && <DemoCard loaded={data.counters.some((c) => c.id.startsWith('demo-'))} />}
       </div>
+
+      <p className="hint">{t('settings.version', { version: VERSION })}</p>
 
       {purge && (
         <ConfirmSheet
