@@ -439,6 +439,7 @@ tbody th .dot { display: inline-block; width: 8px; height: 8px; border-radius: 4
   .counter-grid .counter { min-height: 132px; }
   .counter-grid .counter-tap { flex-direction: column; align-items: flex-start; padding: 16px; }
   .counter-grid .counter-value { font-size: 56px; }
+  .counter-grid.compact { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
   .hint { text-align: left; }
   .kpis { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
@@ -466,6 +467,17 @@ tbody th .dot { display: inline-block; width: 8px; height: 8px; border-radius: 4
   .heatmap { --cell: 16px; }
   th:first-child { min-width: 180px; }
 }
+
+/* compact list: one line per counter; three classes so it also wins over the desktop tiles */
+.counter-grid.compact { gap: 6px; }
+.counter-grid.compact .counter { min-height: 0; }
+.counter-grid.compact .counter-tap { position: relative; flex-direction: row; align-items: center; min-height: 48px; padding: 6px 12px 6px 14px; }
+.counter-grid.compact .counter-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 15px; }
+.counter-grid.compact .counter-open { width: 44px; }
+.counter-figures { display: flex; flex: none; align-items: baseline; gap: 10px; }
+.counter-goal { font-size: 12px; font-weight: 500; }
+.counter-grid.compact .counter-value { font-size: 24px; font-weight: 500; }
+.counter-line { position: absolute; left: 0; bottom: 0; height: 3px; background: #fff; }
 
 @media print {
   :root, :root[data-theme] {

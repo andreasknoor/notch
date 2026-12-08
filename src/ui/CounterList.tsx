@@ -10,6 +10,9 @@ import { groupByCategory } from './insightsData'
 import { SortList } from './SortList'
 import { useCount } from './counting'
 
+/** row height of the counter list, chosen per device in the settings */
+export type ListView = 'normal' | 'compact'
+
 type Props = {
   categories: Category[]
   counters: Counter[]
@@ -27,6 +30,8 @@ export function CounterList({ categories, counters, totals, today, period, onPer
 
   const groups = groupByCategory(categories, counters, t('list.noCategory'))
   const [sorting, setSorting] = useState(false)
+  const [view] = useStored<ListView>('view', 'normal')
+  const compact = view === 'compact'
   const sortable = groups.some((g) => g.counters.length > 1)
 
   return (
@@ -93,9 +98,9 @@ export function CounterList({ categories, counters, totals, today, period, onPer
                   <span aria-label={t('list.sum', { value: sum })}>Σ {num(sum)}</span>
                 </button>
                 {open && (
-                  <div className="counter-grid">
+                  <div className={compact ? 'counter-grid compact' : 'counter-grid'}>
                     {group.counters.map((counter) => (
-                      <CounterRow key={counter.id} {...{ counter, totals, today, period, selected }} />
+                      <CounterRow key={counter.id} {...{ counter, totals, today, period, selected, compact }} />
                     ))}
                   </div>
                 )}
@@ -109,42 +114,64 @@ export function CounterList({ categories, counters, totals, today, period, onPer
   )
 }
 
-type RowProps = { counter: Counter } & Pick<Props, 'totals' | 'today' | 'period' | 'selected'>
+type RowProps = { counter: Counter; compact: boolean } & Pick<Props, 'totals' | 'today' | 'period' | 'selected'>
 
-function CounterRow({ counter, totals, today, period, selected }: RowProps) {
+function CounterRow({ counter, totals, today, period, selected, compact }: RowProps) {
   const { t, num } = useI18n()
   const value = periodTotal(totals, counter.id, period, today)
   const goal = goalProgress(totals, counter, today)
   const pop = usePop<HTMLSpanElement>(value)
   const count = useCount()
+  // the compact row has no room for the description
+  const about = compact ? '' : counter.description
+  const number = (
+    <span ref={pop} className="counter-value">
+      {num(value)}
+    </span>
+  )
   return (
     <div className={selected === counter.id ? 'counter selected' : 'counter'} style={{ background: counter.color }}>
       <button
         type="button"
         className="counter-tap"
         aria-label={t('list.add', { name: counter.name, step: counter.step, value })}
-        aria-describedby={counter.description ? `about-${counter.id}` : undefined}
+        aria-describedby={about ? `about-${counter.id}` : undefined}
         onClick={() => count(counter)}
       >
-        <span className="counter-info">
-          <span className="counter-name">{counter.name}</span>
-          {counter.description && (
-            <span id={`about-${counter.id}`} className="counter-about">
-              {counter.description}
+        {compact ? (
+          <>
+            <span className="counter-name">{counter.name}</span>
+            <span className="counter-figures">
+              {goal && (
+                <span className="counter-goal">
+                  {num(goal.value)}/{num(goal.target)}
+                </span>
+              )}
+              {number}
             </span>
-          )}
-          {goal && (
-            <span className="goal">
-              <span className="bar">
-                <span style={{ width: `${goal.percent}%` }} />
-              </span>
-              {t(`goal.${goal.period}`, { value: goal.value, target: goal.target })}
+            {goal && <span className="counter-line" style={{ width: `${goal.percent}%` }} />}
+          </>
+        ) : (
+          <>
+            <span className="counter-info">
+              <span className="counter-name">{counter.name}</span>
+              {about && (
+                <span id={`about-${counter.id}`} className="counter-about">
+                  {about}
+                </span>
+              )}
+              {goal && (
+                <span className="goal">
+                  <span className="bar">
+                    <span style={{ width: `${goal.percent}%` }} />
+                  </span>
+                  {t(`goal.${goal.period}`, { value: goal.value, target: goal.target })}
+                </span>
+              )}
             </span>
-          )}
-        </span>
-        <span ref={pop} className="counter-value">
-          {num(value)}
-        </span>
+            {number}
+          </>
+        )}
       </button>
       <button
         type="button"

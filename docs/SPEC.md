@@ -80,6 +80,7 @@ type Settings = { lang: 'de' | 'en'; theme: 'system' | 'light' | 'dark'; weekSta
 - German and English. The language initially follows the browser and can be changed in the settings. Texts live in simple JSON dictionaries.
 - Date and number formats via `Intl`.
 - Dark mode follows the system and can also be switched manually.
+- View of the counter list: normal (default) or compact (8 Dec 2026). Compact shows one line per counter with the goal as "2/5" and a thin progress line, and hides descriptions. The choice is stored per device and is neither synced nor part of the backup.
 - Touch targets at least 44 px, contrast according to WCAG AA, counter colours from a checked palette.
 
 ## 4. Identity and sync
@@ -172,7 +173,7 @@ Andreas also uses the Neon free tier for other projects, and the scarce resource
 3. **Edit / new counter**
 4. **Insights:** phone and desktop.
 5. **Report** (print view)
-6. **Settings:** language, theme, manage categories, archive, sync and data (key, QR, connect, export/import).
+6. **Settings:** language, theme, list view, manage categories, archive, sync and data (key, QR, connect, export/import).
 7. **Legal notice and privacy policy** (8 Dec 2026), reached from the settings. Operator details are set at build time. The code is MIT licensed.
 
 ## 7. Implementation stages

@@ -8,6 +8,7 @@ import { localDayKey } from '../domain/time'
 import type { Category, Counter, CountEvent, Settings } from '../domain/types'
 import { useI18n } from '../i18n'
 import { ConfirmSheet, Icon, Segmented } from './components'
+import type { ListView } from './CounterList'
 import { DemoCard } from './devTools'
 import { saveFile } from './download'
 import { navigate, useStored } from './hooks'
@@ -28,6 +29,7 @@ export function SettingsScreen({ data, settings, sync, pending, revealKey }: Pro
   const [remove, setRemove] = useState<Category>()
   const [imported, setImported] = useState('')
   const [sound, setSound] = useStored('sound', false)
+  const [view, setView] = useStored<ListView>('view', 'normal')
   const [persisted, setPersisted] = useState<boolean>()
   useEffect(() => void isPersisted().then(setPersisted), [data.counters.length])
 
@@ -79,6 +81,14 @@ export function SettingsScreen({ data, settings, sync, pending, revealKey }: Pro
             onChange={(theme) => void repo.saveSettings({ theme })}
             options={(['system', 'light', 'dark'] as const).map((v) => ({ value: v, label: t(`theme.${v}`) }))}
           />
+          <h2>{t('settings.view')}</h2>
+          <Segmented
+            label={t('settings.view')}
+            value={view}
+            onChange={setView}
+            options={(['normal', 'compact'] as const).map((v) => ({ value: v, label: t(`view.${v}`) }))}
+          />
+          <p className="muted">{t('view.hint')}</p>
           <h2>{t('settings.sound')}</h2>
           <Segmented
             label={t('settings.sound')}
