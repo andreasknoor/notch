@@ -90,6 +90,19 @@ describe('sync from the app', () => {
     expect(await db.outbox.count()).toBe(0)
   })
 
+  it('reports nothing when sending on leaving the app does not get out', async () => {
+    await counter('A')
+    await enableSync()
+    const before = (await getSyncState())!
+    await counter('B')
+    offline = true
+    await runSync('push', { keepalive: true })
+    const after = (await getSyncState())!
+    expect(after.error).toBeUndefined()
+    expect(after.lastAttemptAt).toBe(before.lastAttemptAt)
+    expect(await db.outbox.count()).toBe(1)
+  })
+
   it('merges remote changes, the newer one winning, and orders later edits after them', async () => {
     const id = await counter('local')
     await enableSync()

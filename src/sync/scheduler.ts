@@ -7,7 +7,7 @@ import { getSyncState, patchSyncState, runSync } from './engine'
 async function times(): Promise<SyncTimes | undefined> {
   const state = await getSyncState()
   if (!state || state.error === 'gone') return undefined
-  return { ...state, pending: (await db.outbox.count()) > 0, failed: state.error !== undefined }
+  return { ...state, pending: (await db.outbox.count()) > 0, failed: state.error !== undefined, offline: state.error === 'offline' }
 }
 
 export function startAutoSync(): () => void {

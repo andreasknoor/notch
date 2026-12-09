@@ -126,6 +126,13 @@ async function run(mode: 'push' | 'pull', keepalive: boolean, retried = false): 
       await db.transaction('rw', TABLES(), () => restampFuture(serverNow))
       return run(mode, keepalive, true)
     }
+    // Leaving the app: the browser may cut the request off (the computer going to sleep, the
+    // network switching off). The changes stay in the outbox; this is no failure to report, and
+    // the attempt that never left the device must not hold back the next one.
+    if (keepalive && error.code === 'offline') {
+      await patchSyncState({ lastAttemptAt: state.lastAttemptAt })
+      return
+    }
     await patchSyncState({ error: error.code })
     // what got through before the failure
     await db.transaction('rw', db.meta, () => saveLogEntry(log))

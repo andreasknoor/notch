@@ -157,7 +157,13 @@ function Connected({ sync, pending, revealKey, log, counters }: Props & { sync: 
       <div role="status" className="sync-status">
         <p className="muted">{sync.lastSyncAt ? t('sync.last', { time: instant(sync.lastSyncAt) }) : t('sync.never')}</p>
         {pending > 0 && <p className="muted">{t('sync.pending', { count: pending })}</p>}
-        {sync.error && <p className="error">{t(`sync.error.${sync.error}`)}</p>}
+        {sync.error && (
+          <p className="error">
+            {sync.error === 'offline' && sync.lastAttemptAt
+              ? t('sync.error.offlineAt', { time: instant(sync.lastAttemptAt) })
+              : t(`sync.error.${sync.error}`)}
+          </p>
+        )}
         {message && <p>{message}</p>}
       </div>
       {account && <p className="muted">{t('sync.accountId', { id: account })}</p>}

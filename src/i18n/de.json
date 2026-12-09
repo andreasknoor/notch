@@ -189,6 +189,7 @@
   "sync.endDelete": "Auch die Daten auf dem Server löschen",
   "sync.reconnect": "Verbindung entfernen",
   "sync.error.offline": "Keine Verbindung. Deine Änderungen bleiben gespeichert und werden später gesendet.",
+  "sync.error.offlineAt": "Keine Verbindung beim letzten Versuch ({time}). Deine Änderungen bleiben gespeichert und werden später gesendet.",
   "sync.error.gone": "Dieser Key ist nicht mehr gültig: Er wurde erneuert oder die Serverdaten wurden gelöscht. Entferne die Verbindung und verbinde das Gerät neu.",
   "sync.error.limit": "Das Konto hat seine Grenze erreicht. Neue Änderungen werden nicht mehr angenommen.",
   "sync.error.rate": "Zu viele Anfragen. Versuch es in einer Minute noch einmal.",

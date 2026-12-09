@@ -20,6 +20,8 @@ export type SyncTimes = {
   lastChangeAt?: number
   /** the last attempt did not get through */
   failed?: boolean
+  /** the last attempt failed without reaching the server (no network) */
+  offline?: boolean
 }
 
 const since = (time: number | undefined, now: number) => (time === undefined ? Infinity : now - time)
@@ -28,18 +30,24 @@ const since = (time: number | undefined, now: number) => (time === undefined ? I
 // A successful attempt (such as fetching on opening) holds back nothing.
 const backingOff = (s: SyncTimes, now: number) => s.failed === true && since(s.lastAttemptAt, now) < PULL_INTERVAL_MS
 
-const mayPush = (s: SyncTimes, now: number, interval: number) =>
-  s.pending && since(s.lastPushAt, now) >= interval && !backingOff(s, now)
+// A request that found no network never reached the server and woke no database. Opening the app
+// or getting the network back retries it at once; only the timer keeps waiting, so that it does
+// not spin while the device stays offline.
+const retryNow = (trigger: Trigger, s: SyncTimes) => trigger === 'open' && s.failed === true && s.offline === true
+
+const mayPush = (s: SyncTimes, now: number, interval: number, retry = false) =>
+  s.pending && since(s.lastPushAt, now) >= interval && (retry || !backingOff(s, now))
 
 /** "push" sends pending changes and fetches in the same request; "pull" only fetches. */
 export function decide(trigger: Trigger, state: SyncTimes, now: number): 'push' | 'pull' | 'none' {
   if (trigger === 'manual') return 'push'
   if (trigger === 'hidden') return mayPush(state, now, LEAVE_PUSH_INTERVAL_MS) ? 'push' : 'none'
-  if (mayPush(state, now, PUSH_INTERVAL_MS)) {
+  const retry = retryNow(trigger, state)
+  if (mayPush(state, now, PUSH_INTERVAL_MS, retry)) {
     // the timer waits for the changes to settle; opening the app does not
     if (trigger !== 'timer' || since(state.lastChangeAt, now) >= DEBOUNCE_MS) return 'push'
   }
-  if (trigger === 'open' && since(state.lastAttemptAt, now) >= PULL_INTERVAL_MS) return 'pull'
+  if (trigger === 'open' && (retry || since(state.lastAttemptAt, now) >= PULL_INTERVAL_MS)) return 'pull'
   return 'none'
 }
 

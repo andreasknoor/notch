@@ -189,6 +189,7 @@
   "sync.endDelete": "Also delete the data on the server",
   "sync.reconnect": "Remove connection",
   "sync.error.offline": "No connection. Your changes are kept and sent later.",
+  "sync.error.offlineAt": "No connection on the last attempt ({time}). Your changes are kept and sent later.",
   "sync.error.gone": "This key is no longer valid: it was renewed or the server data was deleted. Remove the connection and connect the device again.",
   "sync.error.limit": "The account has reached its limit. New changes are not accepted.",
   "sync.error.rate": "Too many requests. Try again in a minute.",

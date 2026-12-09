@@ -51,4 +51,15 @@ describe('sync policy', () => {
     expect(pushDelay(failed, now)).toBe(PULL_INTERVAL_MS - 60_000)
     expect(decide('hidden', { ...failed, lastAttemptAt: ago(PULL_INTERVAL_MS) }, now)).toBe('push')
   })
+
+  it('retries at once on opening or reconnecting after a request found no network', () => {
+    const offline = { pending: true, failed: true, offline: true, lastPushAt: ago(PUSH_INTERVAL_MS), lastAttemptAt: ago(60_000), lastChangeAt: ago(DEBOUNCE_MS) }
+    expect(decide('open', offline, now)).toBe('push')
+    expect(decide('open', { ...offline, pending: false }, now)).toBe('pull')
+    // the timer keeps waiting, so it does not spin while the device stays offline
+    expect(decide('timer', offline, now)).toBe('none')
+    expect(pushDelay(offline, now)).toBe(PULL_INTERVAL_MS - 60_000)
+    // a failure at the server still holds back opening
+    expect(decide('open', { ...offline, offline: false }, now)).toBe('none')
+  })
 })
