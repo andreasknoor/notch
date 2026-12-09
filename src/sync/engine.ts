@@ -3,7 +3,8 @@ import { db, type OutboxEntry } from '../db/db'
 import { notifyLocalChange } from '../db/outbox'
 import type { Change } from '../domain/protocol'
 import { postSync, SyncFailure, type SyncErrorCode } from './api'
-import { applyRemote, restampFuture, toChanges } from './records'
+import { applyRemote, restampFuture, saveLogEntry, toChanges } from './records'
+import { emptyEntry, mergeInto, sentKind, tally } from '../domain/syncLog'
 import { LIMITS } from '../domain/protocol'
 
 export type SyncState = {
@@ -63,6 +64,8 @@ async function run(mode: 'push' | 'pull', keepalive: boolean, retried = false): 
   if (!state || state.error === 'gone') return
   await patchSyncState({ lastAttemptAt: Date.now() })
   const device = await deviceId()
+  // what this run exchanged, over all of its requests
+  const log = emptyEntry('sync', Date.now())
 
   try {
     for (;;) {
@@ -82,7 +85,12 @@ async function run(mode: 'push' | 'pull', keepalive: boolean, retried = false): 
       const done = await db.transaction('rw', TABLES(), async () => {
         const latest = await getSyncState()
         if (latest?.key !== state.key) return true
-        if (response) merged = await applyRemote(response.changes)
+        for (const c of changes) tally(log.sent, c.entity, sentKind(c.entity, c.data), c.data.counterId)
+        if (response) {
+          const applied = await applyRemote(response.changes)
+          merged = applied.resend
+          mergeInto(log, applied.received, applied)
+        }
         // keep entries that changed again while the request was on its way
         const sent = new Map(changes.map((c) => [`${c.entity}:${c.id}`, c.updatedAt]))
         for (const entry of await db.outbox.bulkGet([...sent.keys()])) {
@@ -101,7 +109,9 @@ async function run(mode: 'push' | 'pull', keepalive: boolean, retried = false): 
           } satisfies SyncState,
         })
         const full = entries.length === LIMITS.changesPerRequest
-        return keepalive || !(response?.more || full)
+        const finished = keepalive || !(response?.more || full)
+        if (finished) await saveLogEntry(log)
+        return finished
       })
       // fields of both devices survived a conflict: the combined record goes out with the normal push
       if (merged) notifyLocalChange()
@@ -117,6 +127,8 @@ async function run(mode: 'push' | 'pull', keepalive: boolean, retried = false): 
       return run(mode, keepalive, true)
     }
     await patchSyncState({ error: error.code })
+    // what got through before the failure
+    await db.transaction('rw', db.meta, () => saveLogEntry(log))
   }
 }
 

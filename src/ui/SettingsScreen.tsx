@@ -16,12 +16,13 @@ import { ImportBackup } from './ImportBackup'
 import { playClick } from './sound'
 import { SyncCard } from './SyncCard'
 import type { SyncState } from '../sync/engine'
+import type { SyncLogEntry } from '../domain/syncLog'
 
 export type RawData = { categories: Category[]; counters: Counter[]; events: CountEvent[] }
 
-type Props = { data: RawData; settings: Settings; sync?: SyncState; pending: number; revealKey: boolean }
+type Props = { data: RawData; settings: Settings; sync?: SyncState; pending: number; revealKey: boolean; log: SyncLogEntry[] }
 
-export function SettingsScreen({ data, settings, sync, pending, revealKey }: Props) {
+export function SettingsScreen({ data, settings, sync, pending, revealKey, log }: Props) {
   const { t, lang } = useI18n()
   const categories = data.categories.filter((c) => !c.deleted).sort((a, b) => a.order - b.order)
   const archived = data.counters.filter((c) => c.archived && !c.deleted)
@@ -61,7 +62,7 @@ export function SettingsScreen({ data, settings, sync, pending, revealKey }: Pro
       </header>
 
       <div className="cards">
-        <SyncCard sync={sync} pending={pending} revealKey={revealKey} />
+        <SyncCard sync={sync} pending={pending} revealKey={revealKey} log={log} counters={data.counters} />
 
         <section className="card">
           <h2>{t('settings.language')}</h2>

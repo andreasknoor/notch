@@ -5,7 +5,8 @@ import { LIMITS, type Change } from '../domain/protocol'
 import { generateKey } from '../domain/syncKey'
 import { deleteAccount, postSync, SyncFailure } from './api'
 import { deviceId, exclusive, getSyncState, runSync, TABLES, type SyncState } from './engine'
-import { allEntries, applyRemote, toChanges } from './records'
+import { allEntries, applyRemote, saveLogEntry, toChanges } from './records'
+import { emptyEntry, mergeInto } from '../domain/syncLog'
 
 export async function enableSync() {
   await db.transaction('rw', TABLES(), async () => {
@@ -49,7 +50,10 @@ export async function connect(key: string, mode: 'merge' | 'discard') {
     await db.outbox.clear()
     const state: SyncState = { key, cursor: remote.cursor, keySaved: true, lastSyncAt: Date.now() }
     await db.meta.put({ key: 'sync', value: state })
-    await applyRemote(remote.changes)
+    const applied = await applyRemote(remote.changes)
+    const log = emptyEntry('connect', Date.now())
+    mergeInto(log, applied.received, applied)
+    await saveLogEntry(log)
     if (mode === 'merge') {
       const known = new Set(remote.changes.map((c) => `${c.entity}:${c.id}:${c.updatedAt}`))
       await db.outbox.bulkPut((await allEntries()).filter((e) => !known.has(`${e.ref}:${e.updatedAt}`)))

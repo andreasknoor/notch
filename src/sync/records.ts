@@ -4,6 +4,7 @@ import { isValidRecord } from '../domain/backup'
 import { decodeHlc, encodeHlc } from '../domain/hlc'
 import { LIMITS } from '../domain/protocol'
 import { dictionaries } from '../i18n'
+import { addEntry, emptyTally, isEmptyEntry, tally, type SyncLogEntry, type Tally } from '../domain/syncLog'
 import type { Lang } from '../domain/types'
 import { isSample, outboxEntry } from '../db/outbox'
 import { nextHlc } from '../domain/hlc'
@@ -50,14 +51,24 @@ export async function allEntries(): Promise<OutboxEntry[]> {
 const writeRecord = async (entity: Entity, record: Stored) =>
   entity === 'settings' ? db.meta.put({ key: 'settings', value: record }) : void (await tableFor(entity as Exclude<Entity, 'settings'>).put(record))
 
+export type Applied = {
+  /** a merge produced a record that has to be sent again */
+  resend: boolean
+  received: Tally
+  merged: number
+  skipped: number
+  restored: number
+}
+
 /**
  * Takes over remote records and merges them with the local ones field by field. Call inside a
- * transaction. Returns true if a merge produced a record that has to be sent again.
+ * transaction. Reports what changed on this device.
  */
-export async function applyRemote(changes: Change[]): Promise<boolean> {
+export async function applyRemote(changes: Change[]): Promise<Applied> {
   let newest = ((await db.meta.get('hlc'))?.value as string | undefined) ?? ''
   const node = ((await db.meta.get('node'))?.value as string | undefined) ?? 'merge'
   let resend = false
+  const result: Applied = { resend: false, received: emptyTally(), merged: 0, skipped: 0, restored: 0 }
   /** a new local stamp, ordered after everything seen so far */
   const stamp = () => (newest = nextHlc(newest, node, Date.now()))
 
@@ -66,7 +77,10 @@ export async function applyRemote(changes: Change[]): Promise<boolean> {
     const id = change.entity === 'settings' ? 'settings' : change.id
     const incoming = { ...change.data, id, updatedAt: change.updatedAt } as Stored
     // written by a faulty or foreign client: skipped rather than shown broken
-    if (!isValidRecord[change.entity](incoming)) continue
+    if (!isValidRecord[change.entity](incoming)) {
+      result.skipped++
+      continue
+    }
     if (change.updatedAt > newest) newest = change.updatedAt
     if (change.entity === 'counter') touched.add(id)
     if (change.entity === 'event' && typeof change.data.counterId === 'string') touched.add(change.data.counterId)
@@ -74,6 +88,7 @@ export async function applyRemote(changes: Change[]): Promise<boolean> {
     const local = await read(change.entity, id)
     const { outcome, record } = local ? mergeRecords(local, incoming) : { outcome: 'remote' as const, record: incoming }
     if (outcome === 'local') continue
+    tally(result.received, change.entity, incoming.deleted === true ? 'deleted' : local ? 'changed' : 'added', incoming.counterId)
     if (outcome === 'remote') {
       await writeRecord(change.entity, record)
       await db.outbox.delete(`${change.entity}:${id}`)
@@ -82,6 +97,7 @@ export async function applyRemote(changes: Change[]): Promise<boolean> {
       await writeRecord(change.entity, { ...record, updatedAt })
       await db.outbox.put(outboxEntry(change.entity, id, updatedAt))
       resend = true
+      result.merged++
     }
   }
 
@@ -97,11 +113,18 @@ export async function applyRemote(changes: Change[]): Promise<boolean> {
     await db.counters.put(patch(counter, { deleted: false, archived: true, name: dictionaries[lang]['counter.restored'] }, updatedAt))
     await db.outbox.put(outboxEntry('counter', id, updatedAt))
     resend = true
+    result.restored++
   }
 
   // later local edits must be ordered after everything seen from other devices
   if (newest) await db.meta.put({ key: 'hlc', value: newest })
-  return resend
+  return { ...result, resend }
+}
+
+/** Adds an entry to the overview of recent syncs. Call inside a transaction. */
+export async function saveLogEntry(entry: SyncLogEntry) {
+  const log = ((await db.meta.get('syncLog'))?.value as SyncLogEntry[] | undefined) ?? []
+  if (!isEmptyEntry(entry)) await db.meta.put({ key: 'syncLog', value: addEntry(log, entry) })
 }
 
 /**

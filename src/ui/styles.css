@@ -204,6 +204,12 @@ button:disabled { cursor: default; opacity: 0.45; }
 .note-form { display: flex; gap: 8px; margin-top: 20px; }
 .note-form input { flex: 1; min-width: 0; height: 44px; border: 0; border-radius: 12px; padding: 0 12px; font-size: 16px; background: #fff; color: #15171a; }
 .note-form .button { background: #15171a; border-color: #15171a; color: #fff; }
+.sync-log { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 8px; }
+.sync-log h3 { font-size: 15px; }
+.sync-log-entry { display: flex; flex-direction: column; gap: 2px; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.sync-log-entry + .sync-log-entry, .sync-log details .sync-log-entry { margin-top: 10px; }
+.sync-log-entry ul { margin: 0; padding-left: 22px; }
+.sync-log summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 14px; font-weight: 600; }
 .detail-reset { display: flex; justify-content: center; margin-top: 24px; }
 .history { margin-top: 16px; background: rgba(0, 0, 0, 0.18); border-radius: 14px; padding: 8px 14px; }
 .history h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; padding: 8px 0; }

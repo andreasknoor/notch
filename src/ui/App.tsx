@@ -1,3 +1,4 @@
+import type { SyncLogEntry } from '../domain/syncLog'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import { db } from '../db/db'
@@ -30,6 +31,7 @@ const load = async () => ({
   settings: (await db.meta.get('settings'))?.value as Partial<Settings> | undefined,
   sync: (await db.meta.get('sync'))?.value as SyncState | undefined,
   pending: await db.outbox.count(),
+  syncLog: ((await db.meta.get('syncLog'))?.value as SyncLogEntry[] | undefined) ?? [],
 })
 
 export function App({ linkKey }: { linkKey: string | null }) {
@@ -116,7 +118,7 @@ export function App({ linkKey }: { linkKey: string | null }) {
     screen = <LegalScreen page={page} />
   } else if (page === 'settings') {
     section = 'settings'
-    const sync = { sync: data.sync, pending: data.pending, revealKey: id === 'key' }
+    const sync = { sync: data.sync, pending: data.pending, revealKey: id === 'key', log: data.syncLog }
     screen = <SettingsScreen data={data} settings={settings} {...sync} />
   } else {
     screen = <CounterList {...list} />

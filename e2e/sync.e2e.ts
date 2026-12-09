@@ -22,6 +22,9 @@ test('two devices: connect, count, renew the key, end sync', async ({ page, brow
   expect(requests).toEqual([])
   await page.getByRole('button', { name: 'Turn on sync' }).click()
   await expect(page.getByText('Last synced')).toBeVisible()
+  const latest = page.locator('.sync-log-entry').first()
+  await expect(latest.locator('li')).toHaveText(['Counts: 1 new (Interviews 1)', 'Counters: 1 new'])
+  await expect(latest.getByText('Received on this device: nothing')).toBeVisible()
 
   // the reminder opens the key even though this screen is already showing
   await page.getByRole('button', { name: 'View key' }).click()
@@ -47,6 +50,11 @@ test('two devices: connect, count, renew the key, end sync', async ({ page, brow
 
   await syncNow(page)
   await syncNow(other)
+  await expect(other.locator('.sync-log-entry').first().locator('li')).toHaveText(['Counts: 1 new (Interviews 1)'])
+  await expect(other.getByText('Device connected')).toBeHidden()
+  await other.getByText('Older syncs (1)').click()
+  await expect(other.getByText(/Device connected/)).toBeVisible()
+  await expectAccessible(other)
   await go(other, 'Counters')
   await expectValue(other, 'Interviews', 2)
 

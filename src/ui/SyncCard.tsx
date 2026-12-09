@@ -7,16 +7,19 @@ import { runSync, type SyncState } from '../sync/engine'
 import { Sheet } from './components'
 import { ConnectSheet } from './ConnectSheet'
 import { navigate } from './hooks'
+import { SyncLog } from './SyncLog'
+import type { SyncLogEntry } from '../domain/syncLog'
+import type { Counter } from '../domain/types'
 
 const QrCode = lazy(() => import('./QrCode'))
 const Scanner = lazy(() => import('./Scanner'))
 
-type Props = { sync?: SyncState; pending: number; revealKey: boolean }
+type Props = { sync?: SyncState; pending: number; revealKey: boolean; log: SyncLogEntry[]; counters: Counter[] }
 
-export function SyncCard({ sync, pending, revealKey }: Props) {
+export function SyncCard({ sync, ...rest }: Props) {
   return (
     <section className="card" aria-labelledby="sync-title">
-      {sync ? <Connected sync={sync} pending={pending} revealKey={revealKey} /> : <Disconnected />}
+      {sync ? <Connected sync={sync} {...rest} /> : <Disconnected />}
     </section>
   )
 }
@@ -100,7 +103,7 @@ function Disconnected() {
   )
 }
 
-function Connected({ sync, pending, revealKey }: Props & { sync: SyncState }) {
+function Connected({ sync, pending, revealKey, log, counters }: Props & { sync: SyncState }) {
   const { t, instant } = useI18n()
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -158,6 +161,7 @@ function Connected({ sync, pending, revealKey }: Props & { sync: SyncState }) {
         {message && <p>{message}</p>}
       </div>
       {account && <p className="muted">{t('sync.accountId', { id: account })}</p>}
+      <SyncLog log={log} counters={counters} />
 
       {gone ? (
         <button type="button" className="button primary" onClick={() => void perform(() => disconnect(false))}>

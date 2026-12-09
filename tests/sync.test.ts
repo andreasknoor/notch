@@ -11,6 +11,7 @@ import type { Change, SyncResponse } from '../src/domain/protocol'
 import { generateKey } from '../src/domain/syncKey'
 import { connect, disconnect, enableSync, renewKey } from '../src/sync/account'
 import { getSyncState, runSync } from '../src/sync/engine'
+import type { SyncLogEntry } from '../src/domain/syncLog'
 
 let database: Database
 let services: Services
@@ -287,6 +288,27 @@ describe('records from other devices', () => {
     await other(key, [broken, remoteCounter('fine', 'Fine', later)])
     await runSync('pull')
     expect(await names()).toEqual(['Calls', 'Fine'])
+  })
+})
+
+describe('overview of recent syncs', () => {
+  it('records what went out and what came in, and leaves out syncs that exchanged nothing', async () => {
+    const id = await counter('Calls')
+    await enableSync()
+    const { key } = (await getSyncState())!
+    await repo.count(id)
+    await runSync('push')
+    await other(key, [
+      { entity: 'event', id: 'e9', updatedAt: later, data: { id: 'e9', counterId: id, at: '2026-12-08T10:00:00+01:00', delta: 1, createdAt: later, updatedAt: later } },
+    ])
+    await runSync('pull')
+    await runSync('pull')
+
+    const log = (await db.meta.get('syncLog'))!.value as SyncLogEntry[]
+    expect(log).toHaveLength(3)
+    expect(log[0]!.received).toEqual({ counts: { event: { added: 1 } }, byCounter: { [id]: 1 } })
+    expect(log[1]!.sent).toEqual({ counts: { event: { added: 1 } }, byCounter: { [id]: 1 } })
+    expect(log[2]!.sent.counts).toEqual({ counter: { added: 1 } })
   })
 })
 
