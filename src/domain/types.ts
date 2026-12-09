@@ -3,6 +3,8 @@ export type Category = {
   name: string
   order: number
   updatedAt: string
+  /** when each field was last changed, for merging devices field by field */
+  fieldStamps?: Record<string, string>
   deleted?: boolean
 }
 
@@ -20,6 +22,8 @@ export type Counter = {
   archived: boolean
   order: number
   updatedAt: string
+  /** when each field was last changed, for merging devices field by field */
+  fieldStamps?: Record<string, string>
   deleted?: boolean
 }
 
@@ -33,6 +37,8 @@ export type CountEvent = {
   /** HLC at recording time; defines which count is "the last one" */
   createdAt: string
   updatedAt: string
+  /** when each field was last changed, for merging devices field by field */
+  fieldStamps?: Record<string, string>
   deleted?: boolean
 }
 

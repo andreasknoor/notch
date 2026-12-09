@@ -1,7 +1,10 @@
 /** Maps the local tables to the records of the sync protocol and merges remote ones. */
 import { db, type OutboxEntry } from '../db/db'
+import { dictionaries } from '../i18n'
+import type { Lang } from '../domain/types'
 import { isSample, outboxEntry } from '../db/outbox'
-import { isNewer } from '../domain/merge'
+import { nextHlc } from '../domain/hlc'
+import { mergeRecords, patch } from '../domain/merge'
 import type { Change, Entity } from '../domain/protocol'
 
 type Stored = Record<string, unknown> & { updatedAt: string }
@@ -41,19 +44,57 @@ export async function allEntries(): Promise<OutboxEntry[]> {
   return entries
 }
 
-/** Takes over remote records that are newer than the local ones. Call inside a transaction. */
-export async function applyRemote(changes: Change[]) {
+const writeRecord = async (entity: Entity, record: Stored) =>
+  entity === 'settings' ? db.meta.put({ key: 'settings', value: record }) : void (await tableFor(entity as Exclude<Entity, 'settings'>).put(record))
+
+/**
+ * Takes over remote records and merges them with the local ones field by field. Call inside a
+ * transaction. Returns true if a merge produced a record that has to be sent again.
+ */
+export async function applyRemote(changes: Change[]): Promise<boolean> {
   let newest = ((await db.meta.get('hlc'))?.value as string | undefined) ?? ''
+  const node = ((await db.meta.get('node'))?.value as string | undefined) ?? 'merge'
+  let resend = false
+  /** a new local stamp, ordered after everything seen so far */
+  const stamp = () => (newest = nextHlc(newest, node, Date.now()))
+
+  const touched = new Set<string>()
   for (const change of changes) {
     const id = change.entity === 'settings' ? 'settings' : change.id
-    const local = await read(change.entity, id)
+    const incoming = { ...change.data, id, updatedAt: change.updatedAt } as Stored
     if (change.updatedAt > newest) newest = change.updatedAt
-    if (!isNewer(change.updatedAt, local?.updatedAt)) continue
-    const record = { ...change.data, id, updatedAt: change.updatedAt }
-    if (change.entity === 'settings') await db.meta.put({ key: 'settings', value: record })
-    else await tableFor(change.entity).put(record)
-    await db.outbox.delete(`${change.entity}:${id}`)
+    if (change.entity === 'counter') touched.add(id)
+    if (change.entity === 'event' && typeof change.data.counterId === 'string') touched.add(change.data.counterId)
+
+    const local = await read(change.entity, id)
+    const { outcome, record } = local ? mergeRecords(local, incoming) : { outcome: 'remote' as const, record: incoming }
+    if (outcome === 'local') continue
+    if (outcome === 'remote') {
+      await writeRecord(change.entity, record)
+      await db.outbox.delete(`${change.entity}:${id}`)
+    } else {
+      const updatedAt = stamp()
+      await writeRecord(change.entity, { ...record, updatedAt })
+      await db.outbox.put(outboxEntry(change.entity, id, updatedAt))
+      resend = true
+    }
   }
+
+  // A counter deleted for good on one device may still have been counted on another one:
+  // those counts must not disappear, so the counter comes back in the archive.
+  for (const id of touched) {
+    const counter = await db.counters.get(id)
+    if (!counter?.deleted) continue
+    const live = await db.events.where('counterId').equals(id).filter((e) => !e.deleted).count()
+    if (!live) continue
+    const lang = ((await db.meta.get('settings'))?.value as { lang?: Lang } | undefined)?.lang ?? 'en'
+    const updatedAt = stamp()
+    await db.counters.put(patch(counter, { deleted: false, archived: true, name: dictionaries[lang]['counter.restored'] }, updatedAt))
+    await db.outbox.put(outboxEntry('counter', id, updatedAt))
+    resend = true
+  }
+
   // later local edits must be ordered after everything seen from other devices
   if (newest) await db.meta.put({ key: 'hlc', value: newest })
+  return resend
 }

@@ -273,5 +273,6 @@
   "settings.view": "View",
   "view.normal": "Normal",
   "view.compact": "Compact",
-  "view.hint": "Applies to the counter list on this device. Compact hides descriptions."
+  "view.hint": "Applies to the counter list on this device. Compact hides descriptions.",
+  "counter.restored": "Restored counter"
 }

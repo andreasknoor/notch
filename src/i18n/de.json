@@ -273,5 +273,6 @@
   "settings.view": "Ansicht",
   "view.normal": "Normal",
   "view.compact": "Kompakt",
-  "view.hint": "Gilt für die Zählerliste auf diesem Gerät. Kompakt blendet Beschreibungen aus."
+  "view.hint": "Gilt für die Zählerliste auf diesem Gerät. Kompakt blendet Beschreibungen aus.",
+  "counter.restored": "Wiederhergestellter Zähler"
 }

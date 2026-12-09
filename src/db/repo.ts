@@ -2,7 +2,7 @@
 import { lastRecorded, dayTotals, dayValue } from '../domain/aggregate'
 import type { Backup } from '../domain/backup'
 import { nextHlc } from '../domain/hlc'
-import { isNewer } from '../domain/merge'
+import { isNewer, patch, type Stamped } from '../domain/merge'
 import { dayKeyOf, toLocalIso } from '../domain/time'
 import type { Category, Counter, CountEvent, Settings } from '../domain/types'
 import { db } from './db'
@@ -45,7 +45,8 @@ export const createCounter = (input: CounterInput) =>
 export const updateCounter = (id: string, changes: Partial<CounterInput & { archived: boolean }>) =>
   write(async () => {
     const updatedAt = await stamp()
-    await db.counters.update(id, { ...changes, updatedAt })
+    const counter = await db.counters.get(id)
+    if (counter) await db.counters.put(patch(counter, changes, updatedAt))
     await track('counter', [id], updatedAt)
   })
 
@@ -55,16 +56,14 @@ export const purgeCounter = (id: string) =>
     const counter = await db.counters.get(id)
     if (!counter?.archived) return
     const updatedAt = await stamp()
-    await db.counters.put({ ...counter, name: '', description: undefined, categoryId: undefined, goal: undefined, deleted: true, updatedAt })
-    const own = db.events.where('counterId').equals(id)
-    const eventIds = await own.primaryKeys()
-    await own.modify((e) => {
-      delete e.note
-      e.deleted = true
-      e.updatedAt = updatedAt
-    })
+    await db.counters.put(
+      patch(counter, { name: '', description: undefined, categoryId: undefined, goal: undefined, deleted: true }, updatedAt),
+    )
+    // only the counts known here: counts another device adds later are not deleted with them
+    const events = await db.events.where('counterId').equals(id).toArray()
+    await db.events.bulkPut(events.map((e) => patch(e, { note: undefined, deleted: true }, updatedAt)))
     await track('counter', [id], updatedAt)
-    await track('event', eventIds, updatedAt)
+    await track('event', events.map((e) => e.id), updatedAt)
   })
 
 /**
@@ -80,7 +79,7 @@ export const reorderCounters = (ids: string[]) =>
     const moved = counters.map((counter, i) => ({ counter, order: slots[i]! })).filter((m) => m.counter.order !== m.order)
     if (!moved.length) return
     const updatedAt = await stamp()
-    await db.counters.bulkPut(moved.map(({ counter, order }) => ({ ...counter, order, updatedAt })))
+    await db.counters.bulkPut(moved.map(({ counter, order }) => patch(counter, { order }, updatedAt)))
     await track('counter', moved.map((m) => m.counter.id), updatedAt)
   })
 
@@ -117,7 +116,8 @@ export const decrement = (counterId: string) =>
 
 async function markDeleted(id: string) {
   const updatedAt = await stamp()
-  await db.events.update(id, { deleted: true, updatedAt })
+  const event = await db.events.get(id)
+  if (event) await db.events.put(patch(event, { deleted: true }, updatedAt))
   await track('event', [id], updatedAt)
 }
 
@@ -133,8 +133,9 @@ export const updateEvent = (id: string, changes: { at?: string; note?: string })
   write(async () => {
     const event = await db.events.get(id)
     if (!event) return
-    const next: CountEvent = { ...event, ...changes, updatedAt: await stamp() }
-    next.note = next.note?.trim() || undefined
+    const fields: Partial<CountEvent> = { ...changes }
+    if ('note' in changes) fields.note = changes.note?.trim() || undefined
+    const next = patch(event, fields, await stamp())
     await db.events.put(next)
     await track('event', [id], next.updatedAt)
   })
@@ -154,7 +155,8 @@ export const createCategory = (name: string) =>
 export const renameCategory = (id: string, name: string) =>
   write(async () => {
     const updatedAt = await stamp()
-    await db.categories.update(id, { name: name.trim(), updatedAt })
+    const category = await db.categories.get(id)
+    if (category) await db.categories.put(patch(category, { name: name.trim() }, updatedAt))
     await track('category', [id], updatedAt)
   })
 
@@ -162,24 +164,21 @@ export const renameCategory = (id: string, name: string) =>
 export const deleteCategory = (category: Category) =>
   write(async () => {
     const updatedAt = await stamp()
-    await db.categories.put({ ...category, name: '', deleted: true, updatedAt })
-    const members = db.counters.filter((c) => c.categoryId === category.id)
-    const counterIds = await members.primaryKeys()
-    await members.modify((c) => {
-      delete c.categoryId
-      c.updatedAt = updatedAt
-    })
+    await db.categories.put(patch(category, { name: '', deleted: true }, updatedAt))
+    const members = await db.counters.filter((c) => c.categoryId === category.id).toArray()
+    await db.counters.bulkPut(members.map((c) => patch(c, { categoryId: undefined }, updatedAt)))
     await track('category', [category.id], updatedAt)
-    await track('counter', counterIds, updatedAt)
+    await track('counter', members.map((c) => c.id), updatedAt)
   })
 
 // Settings
 
 export const saveSettings = async (changes: Partial<Settings>) =>
   write(async () => {
-    const current = (await db.meta.get('settings'))?.value as Partial<Settings> | undefined
+    const current = (await db.meta.get('settings'))?.value as (Partial<Settings> & Partial<Stamped>) | undefined
     const updatedAt = await stamp()
-    await db.meta.put({ key: 'settings', value: { ...current, ...changes, updatedAt } })
+    const next = current?.updatedAt ? patch(current as Partial<Settings> & Stamped, changes, updatedAt) : { ...current, ...changes, updatedAt }
+    await db.meta.put({ key: 'settings', value: next })
     await track('settings', ['settings'], updatedAt)
   })
 

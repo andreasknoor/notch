@@ -1,5 +1,6 @@
 /** One sync run: send the outbox, merge what is new. */
 import { db, type OutboxEntry } from '../db/db'
+import { notifyLocalChange } from '../db/outbox'
 import { LIMITS, type Change } from '../domain/protocol'
 import { postSync, SyncFailure, type SyncErrorCode } from './api'
 import { applyRemote, toChanges } from './records'
@@ -76,10 +77,11 @@ async function run(mode: 'push' | 'pull', keepalive: boolean): Promise<void> {
         keepalive,
       )
 
+      let merged = false
       const done = await db.transaction('rw', TABLES(), async () => {
         const latest = await getSyncState()
         if (latest?.key !== state.key) return true
-        if (response) await applyRemote(response.changes)
+        if (response) merged = await applyRemote(response.changes)
         // keep entries that changed again while the request was on its way
         const sent = new Map(changes.map((c) => [`${c.entity}:${c.id}`, c.updatedAt]))
         for (const entry of await db.outbox.bulkGet([...sent.keys()])) {
@@ -100,6 +102,8 @@ async function run(mode: 'push' | 'pull', keepalive: boolean): Promise<void> {
         const full = entries.length === LIMITS.changesPerRequest
         return keepalive || !(response?.more || full)
       })
+      // fields of both devices survived a conflict: the combined record goes out with the normal push
+      if (merged) notifyLocalChange()
       if (done) return
     }
   } catch (error) {

@@ -158,3 +158,87 @@ describe('sync from the app', () => {
     expect((await other(second)).status).toBe(404)
   })
 })
+
+describe('two devices on one account', () => {
+  const stamped = (id: string, fields: Record<string, unknown>, base: Record<string, unknown>, changed: string[]): Change => ({
+    entity: 'counter',
+    id,
+    updatedAt: later,
+    data: {
+      ...base,
+      ...fields,
+      id,
+      updatedAt: later,
+      fieldStamps: Object.fromEntries(Object.keys({ ...base, ...fields }).map((k) => [k, changed.includes(k) ? later : (base.updatedAt as string)])),
+    },
+  })
+  const serverCounter = async (key: string, id: string) =>
+    (await other(key)).changes.find((c) => c.entity === 'counter' && c.id === id)!.data
+
+  it('keeps a rename from one device and a new colour from the other', async () => {
+    const id = await counter('Calls')
+    await enableSync()
+    const { key } = (await getSyncState())!
+    await runSync('push')
+    const created = (await db.counters.get(id))!
+    await repo.updateCounter(id, { color: '#000000' })
+    await runSync('push')
+    await other(key, [stamped(id, { name: 'Meetings' }, created as never, ['name'])])
+
+    await runSync('pull')
+    expect(await db.counters.get(id)).toMatchObject({ name: 'Meetings', color: '#000000' })
+    await runSync('push')
+    expect(await serverCounter(key, id)).toMatchObject({ name: 'Meetings', color: '#000000' })
+  })
+
+  it('does not undo a rename elsewhere when sorting', async () => {
+    const a = await counter('A')
+    const b = await counter('B')
+    await enableSync()
+    const { key } = (await getSyncState())!
+    await runSync('push')
+    const created = (await db.counters.get(a))!
+    await repo.reorderCounters([b, a])
+    await runSync('push')
+    await other(key, [stamped(a, { name: 'A renamed' }, created as never, ['name'])])
+
+    await runSync('pull')
+    const after = (await db.counters.get(a))!
+    expect(after.name).toBe('A renamed')
+    expect(after.order).toBeGreaterThan((await db.counters.get(b))!.order)
+  })
+
+  it('brings a counter back when it was deleted for good but counted on elsewhere', async () => {
+    const id = await counter('Calls')
+    await repo.updateCounter(id, { archived: true })
+    await enableSync()
+    const { key } = (await getSyncState())!
+    await repo.purgeCounter(id)
+    await runSync('push')
+    expect((await db.counters.get(id))!.deleted).toBe(true)
+
+    await other(key, [
+      { entity: 'event', id: 'e1', updatedAt: later, data: { id: 'e1', counterId: id, at: '2026-12-08T10:00:00+01:00', delta: 1, createdAt: later, updatedAt: later } },
+    ])
+    await runSync('pull')
+    expect(await db.counters.get(id)).toMatchObject({ deleted: false, archived: true, name: 'Restored counter' })
+    expect(await db.events.get('e1')).toMatchObject({ delta: 1 })
+    await runSync('push')
+    expect(await serverCounter(key, id)).toMatchObject({ deleted: false, archived: true })
+  })
+
+  it('keeps counts made on both devices', async () => {
+    const id = await counter('Calls')
+    await enableSync()
+    const { key } = (await getSyncState())!
+    await repo.count(id)
+    await runSync('push')
+    await other(key, [
+      { entity: 'event', id: 'e2', updatedAt: later, data: { id: 'e2', counterId: id, at: '2026-12-08T10:00:00+01:00', delta: 1, createdAt: later, updatedAt: later } },
+    ])
+    await repo.count(id)
+    await runSync('pull')
+    await runSync('push')
+    expect((await db.events.toArray()).filter((e) => !e.deleted)).toHaveLength(3)
+  })
+})
