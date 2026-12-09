@@ -162,20 +162,86 @@ describe('abuse limits', () => {
   it('never uses the database in more than a fixed number of windows a day', async () => {
     const services = fresh()
     const time = clock(services)
-    const account = client(services)
-    await account.sync('a', 0, [change('c1', '1')], true)
+    // enough accounts that none reaches its own limit
+    const accounts = Array.from({ length: Math.ceil(LIMITS.databaseWindowsPerDay / (LIMITS.accountWindowsPerDay - 1)) + 1 }, () => client(services))
+    for (const account of accounts) await account.sync('a', 0, [change('c1', '1')], true)
     for (let i = 1; i < LIMITS.databaseWindowsPerDay; i++) {
       time.now += 300_000
-      expect((await account.sync('b', 0)).status).toBe(200)
+      expect((await accounts[i % accounts.length]!.sync('b', 0)).status).toBe(200)
     }
-    // the current window stays usable, the next one does not
-    expect((await account.sync('b', 0)).status).toBe(200)
     time.now += 300_000
     const before = transactions
-    expect((await account.sync('b', 0)).status).toBe(429)
+    expect((await accounts[0]!.sync('b', 0)).status).toBe(429)
     expect(transactions).toBe(before)
     time.now += DAY
-    expect((await account.sync('b', 0)).status).toBe(200)
+    expect((await accounts[0]!.sync('b', 0)).status).toBe(200)
+  })
+
+  it('limits the windows of one account so it cannot take all of them', async () => {
+    const services = fresh()
+    const time = clock(services)
+    const greedy = client(services)
+    const other = client(services)
+    await greedy.sync('a', 0, [change('c1', '1')], true)
+    await other.sync('a', 0, [change('c1', '1')], true)
+    for (let i = 1; i < LIMITS.accountWindowsPerDay; i++) {
+      time.now += 300_000
+      expect((await greedy.sync('b', 0)).status).toBe(200)
+    }
+    // the current window stays usable, the next one does not
+    expect((await greedy.sync('b', 0)).status).toBe(200)
+    time.now += 300_000
+    expect((await greedy.sync('b', 0)).status).toBe(429)
+    expect((await other.sync('b', 0)).status).toBe(200)
+  })
+
+  it('caps the stored bytes per account and in total, and frees them on deletion', async () => {
+    const services = fresh()
+    const big = (i: number, entity: Change['entity'] = 'category'): Change => ({ entity, id: `${entity}${i}`, updatedAt: '1', data: { text: 'x'.repeat(3_900) } })
+    const account = client(services)
+    await account.sync('a', 0, [big(0)], true)
+    const state = await services.store.begin('', 0)
+    expect(state.totalBytes).toBeGreaterThan(3_900)
+
+    // a stored total close to the cap refuses more, but not a request without changes
+    await services.store.finish('fill', null, { counters: 0, events: 0, categories: 0, bytes: LIMITS.totalBytes - 5_000 }, 0)
+    expect((await account.sync('a', 0, [big(1), big(2)])).status).toBe(413)
+    expect((await account.sync('a', 0)).status).toBe(200)
+    await services.store.remove('fill')
+    expect((await account.sync('a', 0, [big(1), big(2)])).status).toBe(200)
+
+    expect((await account.delete()).status).toBe(204)
+    expect((await services.store.begin('', 0)).totalBytes).toBe(0)
+  })
+
+  it('caps categories and allows one settings record only', async () => {
+    const services = fresh()
+    const account = client(services)
+    const categories = Array.from({ length: LIMITS.categories + 1 }, (_, i) => change(`k${i}`, '1', 'x', 'category'))
+    expect((await account.sync('a', 0, categories, true)).status).toBe(200)
+    expect((await account.sync('a', 0, [change('k-more', '1', 'x', 'category')])).status).toBe(413)
+    expect((await account.sync('a', 0, [change('other', '1', 'x', 'settings')])).status).toBe(400)
+    expect((await account.sync('a', 0, [change('settings', '1', 'x', 'settings')])).status).toBe(200)
+  })
+
+  it('refuses stamps from a clock that runs ahead and tells the server time', async () => {
+    const services = fresh()
+    const time = clock(services)
+    const account = client(services)
+    const stamp = (millis: number) => `${String(millis).padStart(15, '0')}-0000-device`
+    expect((await account.sync('a', 0, [change('c1', stamp(time.now + 60_000))], true)).status).toBe(200)
+    const before = transactions
+    const response = await handleSync(
+      new Request('http://test/api/sync', {
+        method: 'POST',
+        headers: { authorization: `Bearer ${account.key}` },
+        body: JSON.stringify({ device: 'a', cursor: 0, changes: [change('c2', stamp(time.now + 3_600_000))] }),
+      }),
+      services,
+    )
+    expect(response.status).toBe(422)
+    expect(await response.json()).toEqual({ error: 'clock', now: time.now })
+    expect(transactions).toBe(before)
   })
 
   it('brakes a flood from one address before any store is asked', async () => {

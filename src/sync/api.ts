@@ -1,16 +1,20 @@
 import type { SyncRequest, SyncResponse } from '../domain/protocol'
 
-export type SyncErrorCode = 'offline' | 'gone' | 'blocked' | 'limit' | 'rate' | 'daily' | 'server'
+export type SyncErrorCode = 'offline' | 'gone' | 'blocked' | 'limit' | 'rate' | 'daily' | 'clock' | 'server'
 
 export class SyncFailure extends Error {
-  constructor(readonly code: SyncErrorCode) {
+  constructor(
+    readonly code: SyncErrorCode,
+    /** with `clock`: the time of the server */
+    readonly serverNow?: number,
+  ) {
     super(code)
     this.name = 'SyncFailure'
   }
 }
 
 const codeFor = (status: number): SyncErrorCode =>
-  status === 403 ? 'blocked' : status === 404 ? 'gone' : status === 413 ? 'limit' : status === 429 ? 'rate' : 'server'
+  status === 403 ? 'blocked' : status === 404 ? 'gone' : status === 413 ? 'limit' : status === 429 ? 'rate' : status === 422 ? 'clock' : 'server'
 
 async function call(key: string, init: RequestInit): Promise<Response> {
   let response: Response
@@ -25,9 +29,9 @@ async function call(key: string, init: RequestInit): Promise<Response> {
   }
   if (!response.ok) {
     const code = codeFor(response.status)
-    // 429 is either "slow down" or the daily limit; the body says which
-    const body = code === 'rate' ? ((await response.json().catch(() => ({}))) as { error?: string }) : undefined
-    throw new SyncFailure(body?.error === 'daily' ? 'daily' : code)
+    // 429 is either "slow down" or the daily limit; the body says which. 422 tells the server time.
+    const body = code === 'rate' || code === 'clock' ? ((await response.json().catch(() => ({}))) as { error?: string; now?: number }) : undefined
+    throw new SyncFailure(body?.error === 'daily' ? 'daily' : code, typeof body?.now === 'number' ? body.now : undefined)
   }
   return response
 }

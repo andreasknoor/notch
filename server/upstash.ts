@@ -22,29 +22,32 @@ export function upstashStore(url: string, token: string): ChangeStore {
   const ACCOUNTS = 'notch:accounts'
   const BLOCKED = 'notch:blocked'
   const SEEN = 'notch:seen'
+  const BYTES = 'notch:bytes'
   const TWO_DAYS = 172_800
   const rowsKey = (account: string) => `notch:rows:${account}`
 
   return {
     async begin(account, minute) {
       const rate = `notch:rate:${account}:${minute}`
-      const [requests, , seq, rows, known, blocked] = await run([
+      const [requests, , seq, rows, known, blocked, , total] = await run([
         ['INCR', rate],
         ['EXPIRE', rate, 120],
         ['ZSCORE', SEQ, account],
-        ['HMGET', rowsKey(account), 'counters', 'events'],
+        ['HMGET', rowsKey(account), 'counters', 'events', 'categories', 'bytes'],
         ['SISMEMBER', ACCOUNTS, account],
         ['SISMEMBER', BLOCKED, account],
         // XX: only accounts that exist, so made-up keys leave nothing behind
         ['ZADD', SEEN, 'XX', minute, account],
+        ['GET', BYTES],
       ])
-      const [counters, events] = rows as (string | null)[]
+      const [counters, events, categories, bytes] = rows as (string | null)[]
       return {
         requests: Number(requests),
         blocked: Number(blocked) === 1,
         known: Number(known) === 1,
         seq: seq === null ? null : Number(seq),
-        rows: { counters: Number(counters ?? 0), events: Number(events ?? 0) },
+        rows: { counters: Number(counters ?? 0), events: Number(events ?? 0), categories: Number(categories ?? 0), bytes: Number(bytes ?? 0) },
+        totalBytes: Number(total ?? 0),
       }
     },
     async stranger(day) {
@@ -55,15 +58,23 @@ export function upstashStore(url: string, token: string): ChangeStore {
       ])
       return Number(count)
     },
-    async reserve(day, window, limit) {
-      const key = `notch:windows:${day}`
-      const [added, , size] = await run([
-        ['SADD', key, window],
-        ['EXPIRE', key, TWO_DAYS],
-        ['SCARD', key],
-      ])
-      if (Number(added) === 0 || Number(size) <= limit) return true
-      await run([['SREM', key, window]])
+    async reserve(account, day, window, limit, accountLimit) {
+      const all = `notch:windows:${day}`
+      const own = `notch:windows:${day}:${account}`
+      const [addedAll, , sizeAll, addedOwn, , sizeOwn] = (await run([
+        ['SADD', all, window],
+        ['EXPIRE', all, TWO_DAYS],
+        ['SCARD', all],
+        ['SADD', own, window],
+        ['EXPIRE', own, TWO_DAYS],
+        ['SCARD', own],
+      ])).map(Number)
+      if ((addedAll === 0 || sizeAll! <= limit) && (addedOwn === 0 || sizeOwn! <= accountLimit)) return true
+      // a refused window is given back, so it does not count
+      const undo: Command[] = []
+      if (addedAll === 1) undo.push(['SREM', all, window])
+      if (addedOwn === 1) undo.push(['SREM', own, window])
+      await run(undo)
       return false
     },
     async forgetSeq(account) {
@@ -76,12 +87,16 @@ export function upstashStore(url: string, token: string): ChangeStore {
       ]
       // GT: a slower concurrent request can never move the number backwards
       if (seq !== null) commands.push(['ZADD', SEQ, 'GT', seq, account])
-      if (added.counters) commands.push(['HINCRBY', rowsKey(account), 'counters', added.counters])
-      if (added.events) commands.push(['HINCRBY', rowsKey(account), 'events', added.events])
+      for (const field of ['counters', 'events', 'categories', 'bytes'] as const) {
+        if (added[field]) commands.push(['HINCRBY', rowsKey(account), field, added[field]])
+      }
+      if (added.bytes) commands.push(['INCRBY', BYTES, added.bytes])
       await run(commands)
     },
     async remove(account) {
+      const [bytes] = await run([['HGET', rowsKey(account), 'bytes']])
       await run([
+        ['DECRBY', BYTES, Number(bytes ?? 0)],
         ['ZREM', SEQ, account],
         ['SREM', ACCOUNTS, account],
         ['DEL', rowsKey(account)],

@@ -1,5 +1,8 @@
 /** Maps the local tables to the records of the sync protocol and merges remote ones. */
 import { db, type OutboxEntry } from '../db/db'
+import { isValidRecord } from '../domain/backup'
+import { decodeHlc, encodeHlc } from '../domain/hlc'
+import { LIMITS } from '../domain/protocol'
 import { dictionaries } from '../i18n'
 import type { Lang } from '../domain/types'
 import { isSample, outboxEntry } from '../db/outbox'
@@ -62,6 +65,8 @@ export async function applyRemote(changes: Change[]): Promise<boolean> {
   for (const change of changes) {
     const id = change.entity === 'settings' ? 'settings' : change.id
     const incoming = { ...change.data, id, updatedAt: change.updatedAt } as Stored
+    // written by a faulty or foreign client: skipped rather than shown broken
+    if (!isValidRecord[change.entity](incoming)) continue
     if (change.updatedAt > newest) newest = change.updatedAt
     if (change.entity === 'counter') touched.add(id)
     if (change.entity === 'event' && typeof change.data.counterId === 'string') touched.add(change.data.counterId)
@@ -98,3 +103,34 @@ export async function applyRemote(changes: Change[]): Promise<boolean> {
   if (newest) await db.meta.put({ key: 'hlc', value: newest })
   return resend
 }
+
+/**
+ * After the server refused stamps from a clock that ran ahead (and the clock is right again):
+ * gives the waiting records stamps from now on. They never reached the server, so no other
+ * device knows the old ones. Call inside a transaction.
+ */
+export async function restampFuture(serverNow: number) {
+  const limit = serverNow + LIMITS.clockSkewMs
+  const future = (stamp: unknown) => typeof stamp === 'string' && decodeHlc(stamp).millis > limit
+  const node = ((await db.meta.get('node'))?.value as string | undefined) ?? 'merge'
+  let last = encodeHlc({ millis: Math.min(Date.now(), limit), counter: 0, node })
+  const stamp = () => (last = nextHlc(last, node, Date.now()))
+
+  for (const entry of await db.outbox.toArray()) {
+    const record = await read(entry.entity, entry.id)
+    if (!record || !future(record.updatedAt)) continue
+    const updatedAt = stamp()
+    const fixed: Stored = { ...record, updatedAt }
+    if (record.fieldStamps) {
+      fixed.fieldStamps = Object.fromEntries(
+        Object.entries(record.fieldStamps as Record<string, string>).map(([k, v]) => [k, future(v) ? updatedAt : v]),
+      )
+    }
+    if (future(record.createdAt)) fixed.createdAt = updatedAt
+    await writeRecord(entry.entity, fixed)
+    await db.outbox.put(outboxEntry(entry.entity, entry.id, updatedAt))
+  }
+  // the clock no longer runs ahead of the server
+  await db.meta.put({ key: 'hlc', value: last })
+}
+

@@ -74,3 +74,17 @@ describe('reset', () => {
   })
 })
 
+describe('field stamps', () => {
+  it('saving the whole form stamps only what changed and queues nothing when nothing did', async () => {
+    const id = await repo.createCounter({ name: 'Calls', color: '#2563EB', step: 1 })
+    const before = (await db.counters.get(id))!
+    await repo.updateCounter(id, { name: 'Meetings', color: '#2563EB', step: 1 })
+    const after = (await db.counters.get(id))!
+    expect(after.fieldStamps!.name).toBe(after.updatedAt)
+    expect(after.fieldStamps!.color).toBe(before.updatedAt)
+
+    await repo.updateCounter(id, { name: 'Meetings' })
+    expect((await db.counters.get(id))!.updatedAt).toBe(after.updatedAt)
+  })
+})
+

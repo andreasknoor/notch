@@ -26,6 +26,25 @@ async function write<T>(fn: () => Promise<T>): Promise<T> {
   return result
 }
 
+type Patchable = Stamped & { id: string }
+
+/**
+ * Applies field changes to records and stores and queues only those that really changed:
+ * an unchanged record keeps its stamp, so it is neither rewritten nor sent again.
+ */
+async function savePatched<T extends Patchable>(
+  entity: 'category' | 'counter' | 'event',
+  table: { bulkPut(items: readonly NoInfer<T>[]): unknown },
+  records: T[],
+  changes: (record: T) => Partial<Omit<T, 'updatedAt' | 'fieldStamps'>>,
+  updatedAt: string,
+) {
+  const changed = records.map((r) => patch(r, changes(r), updatedAt)).filter((next, i) => next !== records[i])
+  if (!changed.length) return
+  await table.bulkPut(changed)
+  await trackRecords(entity, changed)
+}
+
 const nextOrder = (items: { order: number }[]) => items.reduce((max, i) => Math.max(max, i.order + 1), 0)
 
 // Counters
@@ -46,8 +65,7 @@ export const updateCounter = (id: string, changes: Partial<CounterInput & { arch
   write(async () => {
     const updatedAt = await stamp()
     const counter = await db.counters.get(id)
-    if (counter) await db.counters.put(patch(counter, changes, updatedAt))
-    await track('counter', [id], updatedAt)
+    if (counter) await savePatched('counter', db.counters, [counter], () => changes, updatedAt)
   })
 
 /** Permanent deletion from the archive: only content-free deletion markers remain. */
@@ -56,14 +74,11 @@ export const purgeCounter = (id: string) =>
     const counter = await db.counters.get(id)
     if (!counter?.archived) return
     const updatedAt = await stamp()
-    await db.counters.put(
-      patch(counter, { name: '', description: undefined, categoryId: undefined, goal: undefined, deleted: true }, updatedAt),
-    )
+    const content = { name: '', description: undefined, categoryId: undefined, goal: undefined, deleted: true }
+    await savePatched('counter', db.counters, [counter], () => content, updatedAt)
     // only the counts known here: counts another device adds later are not deleted with them
     const events = await db.events.where('counterId').equals(id).toArray()
-    await db.events.bulkPut(events.map((e) => patch(e, { note: undefined, deleted: true }, updatedAt)))
-    await track('counter', [id], updatedAt)
-    await track('event', events.map((e) => e.id), updatedAt)
+    await savePatched('event', db.events, events, () => ({ note: undefined, deleted: true }), updatedAt)
   })
 
 /**
@@ -78,8 +93,8 @@ export const resetCounter = (id: string, archivedName: string) =>
     const next = crypto.randomUUID()
     const { name, description, color, categoryId, step, goal, order } = old
     await db.counters.add({ id: next, name, description, color, categoryId, step, goal, order, archived: false, updatedAt })
-    await db.counters.put(patch(old, { archived: true, name: archivedName }, updatedAt))
-    await track('counter', [next, id], updatedAt)
+    await track('counter', [next], updatedAt)
+    await savePatched('counter', db.counters, [old], () => ({ archived: true, name: archivedName }), updatedAt)
     return next
   })
 
@@ -96,8 +111,8 @@ export const reorderCounters = (ids: string[]) =>
     const moved = counters.map((counter, i) => ({ counter, order: slots[i]! })).filter((m) => m.counter.order !== m.order)
     if (!moved.length) return
     const updatedAt = await stamp()
-    await db.counters.bulkPut(moved.map(({ counter, order }) => patch(counter, { order }, updatedAt)))
-    await track('counter', moved.map((m) => m.counter.id), updatedAt)
+    const orders = new Map(moved.map((m) => [m.counter.id, m.order]))
+    await savePatched('counter', db.counters, moved.map((m) => m.counter), (c) => ({ order: orders.get(c.id)! }), updatedAt)
   })
 
 // Events
@@ -134,8 +149,7 @@ export const decrement = (counterId: string) =>
 async function markDeleted(id: string) {
   const updatedAt = await stamp()
   const event = await db.events.get(id)
-  if (event) await db.events.put(patch(event, { deleted: true }, updatedAt))
-  await track('event', [id], updatedAt)
+  if (event) await savePatched('event', db.events, [event], () => ({ deleted: true }), updatedAt)
 }
 
 export const deleteEvent = (id: string) => write(() => markDeleted(id))
@@ -152,9 +166,7 @@ export const updateEvent = (id: string, changes: { at?: string; note?: string })
     if (!event) return
     const fields: Partial<CountEvent> = { ...changes }
     if ('note' in changes) fields.note = changes.note?.trim() || undefined
-    const next = patch(event, fields, await stamp())
-    await db.events.put(next)
-    await track('event', [id], next.updatedAt)
+    await savePatched('event', db.events, [event], () => fields, await stamp())
   })
 
 // Categories
@@ -173,19 +185,17 @@ export const renameCategory = (id: string, name: string) =>
   write(async () => {
     const updatedAt = await stamp()
     const category = await db.categories.get(id)
-    if (category) await db.categories.put(patch(category, { name: name.trim() }, updatedAt))
-    await track('category', [id], updatedAt)
+    if (category) await savePatched('category', db.categories, [category], () => ({ name: name.trim() }), updatedAt)
   })
 
 /** Counters of a deleted category move to "no category". */
 export const deleteCategory = (category: Category) =>
   write(async () => {
     const updatedAt = await stamp()
-    await db.categories.put(patch(category, { name: '', deleted: true }, updatedAt))
+    const stored = (await db.categories.get(category.id)) ?? category
+    await savePatched('category', db.categories, [stored], () => ({ name: '', deleted: true }), updatedAt)
     const members = await db.counters.filter((c) => c.categoryId === category.id).toArray()
-    await db.counters.bulkPut(members.map((c) => patch(c, { categoryId: undefined }, updatedAt)))
-    await track('category', [category.id], updatedAt)
-    await track('counter', members.map((c) => c.id), updatedAt)
+    await savePatched('counter', db.counters, members, () => ({ categoryId: undefined }), updatedAt)
   })
 
 // Settings
@@ -195,6 +205,7 @@ export const saveSettings = async (changes: Partial<Settings>) =>
     const current = (await db.meta.get('settings'))?.value as (Partial<Settings> & Partial<Stamped>) | undefined
     const updatedAt = await stamp()
     const next = current?.updatedAt ? patch(current as Partial<Settings> & Stamped, changes, updatedAt) : { ...current, ...changes, updatedAt }
+    if (next === current) return
     await db.meta.put({ key: 'settings', value: next })
     await track('settings', ['settings'], updatedAt)
   })

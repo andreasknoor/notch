@@ -54,7 +54,8 @@ const remoteCounter = (id: string, name: string, updatedAt: string): Change => (
   updatedAt,
   data: { id, name, color: '#2563EB', step: 1, order: 0, archived: false, updatedAt },
 })
-const later = '999999999999999-0000-other'
+// a moment ahead, as another device's clock may be; the server refuses more than a few minutes
+const later = `${String(Date.now() + 60_000).padStart(15, '0')}-0000-other`
 
 describe('sync from the app', () => {
   it('keeps no outbox while sync is off', async () => {
@@ -101,7 +102,7 @@ describe('sync from the app', () => {
 
   it('connects by merging or by discarding local data', async () => {
     const key = generateKey()
-    await other(key, [remoteCounter('r', 'remote', '5')], true)
+    await other(key, [remoteCounter('r', 'remote', '000000000000005-0000-other')], true)
     await counter('local')
     await connect(key, 'merge')
     expect(await names()).toEqual(['local', 'remote'])
@@ -242,3 +243,50 @@ describe('two devices on one account', () => {
     expect((await db.events.toArray()).filter((e) => !e.deleted)).toHaveLength(3)
   })
 })
+
+describe('a clock that ran ahead', () => {
+  it('restamps waiting changes once the clock is right again, and only then', async () => {
+    const id = await counter('Calls')
+    await enableSync()
+    const { key } = (await getSyncState())!
+    // changes made while the clock was a day ahead
+    const ahead = `${String(Date.now() + 86_400_000).padStart(15, '0')}-0000-mine`
+    await db.meta.put({ key: 'hlc', value: ahead })
+    await repo.updateCounter(id, { name: 'Ahead' })
+    expect((await db.counters.get(id))!.updatedAt > ahead).toBe(true)
+
+    await runSync('push')
+    const stored = (await other(key)).changes.find((c) => c.id === id)!
+    expect(stored.data.name).toBe('Ahead')
+    expect(stored.updatedAt < ahead).toBe(true)
+    expect((await getSyncState())!.error).toBeUndefined()
+    expect(await db.outbox.count()).toBe(0)
+  })
+
+  it('reports the clock when it still runs ahead', async () => {
+    const id = await counter('Calls')
+    await enableSync()
+    // only this device runs ahead, not the server
+    const real = Date.now.bind(Date)
+    services.now = real
+    vi.spyOn(Date, 'now').mockImplementation(() => real() + 86_400_000)
+    await repo.updateCounter(id, { name: 'Ahead' })
+    await runSync('push')
+    vi.restoreAllMocks()
+    expect((await getSyncState())!.error).toBe('clock')
+  })
+})
+
+describe('records from other devices', () => {
+  it('skips broken ones instead of showing them', async () => {
+    const id = await counter('Calls')
+    await enableSync()
+    const { key } = (await getSyncState())!
+    const broken = remoteCounter(id, 'Broken', later)
+    broken.data.color = 'url(https://example.invalid/beacon)'
+    await other(key, [broken, remoteCounter('fine', 'Fine', later)])
+    await runSync('pull')
+    expect(await names()).toEqual(['Calls', 'Fine'])
+  })
+})
+

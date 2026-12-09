@@ -279,5 +279,6 @@
   "detail.resetTitle": "Reset “{name}”?",
   "detail.resetConfirm": "The counter starts again at 0. The current total ({total}) stays in the archive as “{archived}” and still shows in the insights.",
   "detail.resetName": "{name} (until {date})",
-  "detail.resetDone": "Reset. The old values are in the archive."
+  "detail.resetDone": "Reset. The old values are in the archive.",
+  "sync.error.clock": "This device’s clock is ahead. Set date and time automatically, then sync works again. Your data is kept."
 }

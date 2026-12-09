@@ -8,13 +8,45 @@ export type Range = { from: DayKey; to: DayKey }
 
 const BUCKETS = { week: 12, month: 12 } as const
 
-/** Sum over a range; each day counts at least zero. */
+/** Per counter: the days with a positive total in order, and running sums over them. */
+type DayIndex = { days: DayKey[]; sums: number[] }
+
+// The day totals are rebuilt, never changed, whenever counts change, so they can key a cache.
+const indexes = new WeakMap<DayTotals, Map<string, DayIndex>>()
+
+function dayIndex(totals: DayTotals, id: string): DayIndex {
+  let byCounter = indexes.get(totals)
+  if (!byCounter) indexes.set(totals, (byCounter = new Map()))
+  let index = byCounter.get(id)
+  if (!index) {
+    const entries = [...(totals.get(id) ?? [])].filter(([, value]) => value > 0).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    const sums = [0]
+    for (const [, value] of entries) sums.push(sums.at(-1)! + value)
+    index = { days: entries.map(([day]) => day), sums }
+    byCounter.set(id, index)
+  }
+  return index
+}
+
+/** Position of the first day after `day` (or at it, with `inclusive`). */
+function position(days: DayKey[], day: DayKey, inclusive: boolean): number {
+  let low = 0
+  let high = days.length
+  while (low < high) {
+    const middle = (low + high) >> 1
+    if (inclusive ? days[middle]! < day : days[middle]! <= day) low = middle + 1
+    else high = middle
+  }
+  return low
+}
+
+/** Sum over a range; each day counts at least zero. Logarithmic in the number of days. */
 export function rangeSum(totals: DayTotals, ids: readonly string[], { from, to }: Range): number {
+  if (from > to) return 0
   let sum = 0
   for (const id of ids) {
-    for (const [day, value] of totals.get(id) ?? []) {
-      if (day >= from && day <= to && value > 0) sum += value
-    }
+    const { days, sums } = dayIndex(totals, id)
+    sum += sums[position(days, to, false)]! - sums[position(days, from, true)]!
   }
   return sum
 }
@@ -22,9 +54,8 @@ export function rangeSum(totals: DayTotals, ids: readonly string[], { from, to }
 export function firstDay(totals: DayTotals, ids: readonly string[]): DayKey | undefined {
   let first: DayKey | undefined
   for (const id of ids) {
-    for (const [day, value] of totals.get(id) ?? []) {
-      if (value > 0 && (!first || day < first)) first = day
-    }
+    const day = dayIndex(totals, id).days[0]
+    if (day && (!first || day < first)) first = day
   }
   return first
 }

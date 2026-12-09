@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { dayTotals } from '../src/domain/aggregate'
 import { tableCsv } from '../src/domain/csv'
-import { analyze, buckets, freeGranularity, goalAttainment, heatmap, periodComparison } from '../src/domain/insights'
+import { analyze, buckets, freeGranularity, goalAttainment, heatmap, periodComparison, rangeSum } from '../src/domain/insights'
 import { periodRange, shiftPeriod } from '../src/domain/time'
 import type { Counter, CountEvent } from '../src/domain/types'
 
@@ -146,5 +146,25 @@ describe('total', () => {
   it('is just today while nothing was counted', () => {
     const result = analyze(new Map(), ['a'], 'total', '2026-12-08')
     expect(result.range).toEqual({ from: '2026-12-08', to: '2026-12-08' })
+  })
+})
+
+describe('rangeSum', () => {
+  it('matches adding up day by day, for any range', () => {
+    let state = 7
+    const random = (n: number) => ((state = (state * 1664525 + 1013904223) >>> 0) % n)
+    const day = (n: number) => new Date(Date.UTC(2024, 0, 1 + n)).toISOString().slice(0, 10)
+    const totals = new Map([
+      ['a', new Map(Array.from({ length: 300 }, () => [day(random(900)), random(7) - 2] as [string, number]))],
+      ['b', new Map(Array.from({ length: 50 }, () => [day(random(900)), random(5)] as [string, number]))],
+    ])
+    const slow = (ids: string[], from: string, to: string) =>
+      ids.reduce((sum, id) => sum + [...totals.get(id)!].filter(([d, v]) => d >= from && d <= to && v > 0).reduce((a, [, v]) => a + v, 0), 0)
+    for (let i = 0; i < 200; i++) {
+      const [x, y] = [day(random(950) - 20), day(random(950) - 20)]
+      const range = x <= y ? { from: x, to: y } : { from: y, to: x }
+      expect(rangeSum(totals, ['a', 'b'], range)).toBe(slow(['a', 'b'], range.from, range.to))
+    }
+    expect(rangeSum(totals, ['a'], { from: day(5), to: day(4) })).toBe(0)
   })
 })

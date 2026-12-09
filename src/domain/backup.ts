@@ -32,7 +32,10 @@ const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.is
 const optional = (v: unknown, ok: (v: unknown) => boolean) => v === undefined || v === null || ok(v)
 const isFlag = (v: unknown) => typeof v === 'boolean'
 
-const isRecord = (r: unknown): r is Fields => isObject(r) && isId(r.id) && isStamp(r.updatedAt) && optional(r.deleted, isFlag)
+const isStampMap = (v: unknown) => isObject(v) && Object.values(v).every(isStamp)
+
+const isRecord = (r: unknown): r is Fields =>
+  isObject(r) && isId(r.id) && isStamp(r.updatedAt) && optional(r.deleted, isFlag) && optional(r.fieldStamps, isStampMap)
 
 const isCategory = (r: unknown) => isRecord(r) && isText(r.name) && isNumber(r.order)
 
@@ -60,6 +63,18 @@ const isEvent = (r: unknown) =>
   isNumber(r.delta) &&
   isStamp(r.createdAt) &&
   optional(r.note, isText)
+
+const isSettings = (r: unknown) =>
+  isObject(r) && isStamp(r.updatedAt) && optional(r.lang, (v) => v === 'de' || v === 'en') &&
+  optional(r.theme, (v) => v === 'system' || v === 'light' || v === 'dark') && optional(r.fieldStamps, isStampMap)
+
+/** The same checks for records that arrive by sync, so a broken one can never reach the screen. */
+export const isValidRecord: Record<'category' | 'counter' | 'event' | 'settings', (r: unknown) => boolean> = {
+  category: isCategory,
+  counter: isCounter,
+  event: isEvent,
+  settings: isSettings,
+}
 
 /**
  * Reads a backup file. All or nothing: one broken record rejects the file, so an import

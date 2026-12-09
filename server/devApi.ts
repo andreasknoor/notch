@@ -75,6 +75,14 @@ export function syncDevApi(): Plugin {
       server.middlewares.use(adminMiddleware(root, target))
     },
     configurePreviewServer(server) {
+      // the security headers of production, so the browser tests run under the same policy
+      const { headers = [] } = JSON.parse(readFileSync(resolve(server.config.root, 'vercel.json'), 'utf8')) as {
+        headers?: { headers: { key: string; value: string }[] }[]
+      }
+      server.middlewares.use((_req: IncomingMessage, res: ServerResponse, next: () => void) => {
+        for (const { key, value } of headers.flatMap((h) => h.headers)) res.setHeader(key, value)
+        next()
+      })
       server.middlewares.use(middleware(localServices(server.config.root)))
     },
   }

@@ -48,6 +48,14 @@ function execute([name, key, ...args]: string[]): unknown {
       return Number(map(key!).delete(args[0]!))
     case 'HMGET':
       return args.map((field) => (map(key!).has(field) ? String(map(key!).get(field)) : null))
+    case 'GET':
+      return data.has(key!) ? String(data.get(key!)) : null
+    case 'INCRBY':
+    case 'DECRBY':
+      data.set(key!, (data.get(key!) ?? 0) + (name === 'INCRBY' ? 1 : -1) * Number(args[0]))
+      return data.get(key!)
+    case 'HGET':
+      return map(key!).has(args[0]!) ? String(map(key!).get(args[0]!)) : null
     case 'HINCRBY':
       map(key!).set(args[0]!, (map(key!).get(args[0]!) ?? 0) + Number(args[1]))
       return map(key!).get(args[0]!)
@@ -68,19 +76,27 @@ describe('upstash store', () => {
   const store = upstashStore('https://redis.invalid', 'token')
 
   it('knows an account after it was finished, until it is removed', async () => {
-    expect(await store.begin('a', 1)).toEqual({ requests: 1, blocked: false, known: false, seq: null, rows: { counters: 0, events: 0 } })
-    await store.finish('a', 7, { counters: 1, events: 2 }, 1)
-    await store.finish('a', 3, { counters: 0, events: 0 }, 1)
-    expect(await store.begin('a', 1)).toEqual({ requests: 2, blocked: false, known: true, seq: 7, rows: { counters: 1, events: 2 } })
+    const none = { counters: 0, events: 0, categories: 0, bytes: 0 }
+    expect(await store.begin('a', 1)).toEqual({ requests: 1, blocked: false, known: false, seq: null, rows: none, totalBytes: 0 })
+    await store.finish('a', 7, { counters: 1, events: 2, categories: 1, bytes: 900 }, 1)
+    await store.finish('a', 3, { ...none, bytes: -100 }, 1)
+    expect(await store.begin('a', 1)).toEqual({
+      requests: 2,
+      blocked: false,
+      known: true,
+      seq: 7,
+      rows: { counters: 1, events: 2, categories: 1, bytes: 800 },
+      totalBytes: 800,
+    })
     await store.forgetSeq('a')
     expect(await store.begin('a', 1)).toMatchObject({ known: true, seq: null })
     await store.remove('a')
-    expect(await store.begin('a', 1)).toMatchObject({ known: false })
+    expect(await store.begin('a', 1)).toMatchObject({ known: false, totalBytes: 0 })
   })
 
   it('keeps blocks and the last request of known accounts only', async () => {
     await store.begin('stranger', 5)
-    await store.finish('b', null, { counters: 0, events: 0 }, 5)
+    await store.finish('b', null, { counters: 0, events: 0, categories: 0, bytes: 0 }, 5)
     await store.begin('b', 9)
     await store.block('b')
     expect(await store.begin('b', 9)).toMatchObject({ blocked: true })
@@ -93,12 +109,19 @@ describe('upstash store', () => {
 
   it('counts unknown keys and hands out database windows up to the limit', async () => {
     expect([await store.stranger(1), await store.stranger(1), await store.stranger(2)]).toEqual([1, 2, 1])
-    expect(await store.reserve(1, 10, 2)).toBe(true)
-    expect(await store.reserve(1, 11, 2)).toBe(true)
-    expect(await store.reserve(1, 12, 2)).toBe(false)
+    expect(await store.reserve('a', 1, 10, 2, 9)).toBe(true)
+    expect(await store.reserve('b', 1, 11, 2, 9)).toBe(true)
+    expect(await store.reserve('a', 1, 12, 2, 9)).toBe(false)
     // a refused window is not kept, and taken ones stay usable
-    expect(await store.reserve(1, 12, 2)).toBe(false)
-    expect(await store.reserve(1, 11, 2)).toBe(true)
-    expect(await store.reserve(2, 12, 2)).toBe(true)
+    expect(await store.reserve('a', 1, 12, 2, 9)).toBe(false)
+    expect(await store.reserve('a', 1, 11, 2, 9)).toBe(true)
+    expect(await store.reserve('a', 2, 12, 2, 9)).toBe(true)
+  })
+
+  it('limits the windows of one account without taking them from others', async () => {
+    expect(await store.reserve('c', 3, 1, 10, 1)).toBe(true)
+    expect(await store.reserve('c', 3, 2, 10, 1)).toBe(false)
+    expect(await store.reserve('d', 3, 2, 10, 1)).toBe(true)
+    expect(await store.reserve('c', 3, 1, 10, 1)).toBe(true)
   })
 })

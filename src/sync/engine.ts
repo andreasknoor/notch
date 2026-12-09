@@ -1,9 +1,10 @@
 /** One sync run: send the outbox, merge what is new. */
 import { db, type OutboxEntry } from '../db/db'
 import { notifyLocalChange } from '../db/outbox'
-import { LIMITS, type Change } from '../domain/protocol'
+import type { Change } from '../domain/protocol'
 import { postSync, SyncFailure, type SyncErrorCode } from './api'
-import { applyRemote, toChanges } from './records'
+import { applyRemote, restampFuture, toChanges } from './records'
+import { LIMITS } from '../domain/protocol'
 
 export type SyncState = {
   key: string
@@ -57,7 +58,7 @@ export function exclusive<T>(task: () => Promise<T>): Promise<T> {
   return result
 }
 
-async function run(mode: 'push' | 'pull', keepalive: boolean): Promise<void> {
+async function run(mode: 'push' | 'pull', keepalive: boolean, retried = false): Promise<void> {
   const state = await getSyncState()
   if (!state || state.error === 'gone') return
   await patchSyncState({ lastAttemptAt: Date.now() })
@@ -108,6 +109,13 @@ async function run(mode: 'push' | 'pull', keepalive: boolean): Promise<void> {
     }
   } catch (error) {
     if (!(error instanceof SyncFailure)) throw error
+    // The clock ran ahead when the changes were made but is right now: restamp them and go on.
+    // If it still runs ahead, the user has to set it, and the error says so.
+    const { serverNow } = error
+    if (error.code === 'clock' && serverNow && !retried && Date.now() <= serverNow + LIMITS.clockSkewMs) {
+      await db.transaction('rw', TABLES(), () => restampFuture(serverNow))
+      return run(mode, keepalive, true)
+    }
     await patchSyncState({ error: error.code })
   }
 }

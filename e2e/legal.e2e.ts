@@ -23,3 +23,26 @@ test('links to the privacy policy where sync is turned on', async ({ page }) => 
   await page.getByRole('button', { name: 'What data sync stores' }).click()
   await expect(page.getByRole('heading', { name: 'Sync (optional)' })).toBeVisible()
 })
+
+test('runs under the production security headers without violating them', async ({ page }) => {
+  const violations: string[] = []
+  page.on('console', (message) => {
+    if (/Content Security Policy|Content-Security-Policy/i.test(message.text())) violations.push(message.text())
+  })
+  await page.addInitScript(() =>
+    document.addEventListener('securitypolicyviolation', (e) => console.error(`Content-Security-Policy: ${e.violatedDirective} ${e.blockedURI}`)),
+  )
+  const response = await page.goto('/')
+  expect(response!.headers()['content-security-policy']).toContain("frame-ancestors 'none'")
+  expect(response!.headers()['x-content-type-options']).toBe('nosniff')
+  await page.locator('.brand').waitFor()
+  await page.evaluate(() => (location.hash = '#/new'))
+  await page.getByLabel('Name', { exact: true }).fill('Calls')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('button', { name: /^Calls: \+/ }).click()
+  await page.evaluate(() => (location.hash = '#/stats'))
+  await page.getByRole('heading', { name: 'Trend' }).waitFor()
+  await page.evaluate(() => (location.hash = '#/settings'))
+  await page.getByRole('heading', { name: 'Settings' }).waitFor()
+  expect(violations).toEqual([])
+})

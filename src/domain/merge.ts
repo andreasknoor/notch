@@ -12,23 +12,28 @@ export const isNewer = (incoming: string, existing: string | undefined): boolean
 
 const META = new Set(['id', 'updatedAt', 'fieldStamps'])
 
+const json = (value: unknown) => JSON.stringify(value) ?? ''
+
 /**
- * A local change: sets `changes` and stamps exactly those fields. The other fields keep their
- * stamps; a record without any gets its old `updatedAt` for them.
+ * A local change: sets `changes` and stamps those fields whose value really changes, so saving a
+ * whole form does not overrule other devices on fields it left alone. The other fields keep their
+ * stamps; a record without any gets its old `updatedAt` for them. Unchanged records stay as they are.
  */
 export function patch<T extends Stamped>(existing: T, changes: Partial<Omit<T, 'updatedAt' | 'fieldStamps'>>, updatedAt: string): T {
+  const current = existing as Record<string, unknown>
+  const changed = Object.keys(changes).filter((key) => json(current[key]) !== json((changes as Record<string, unknown>)[key]))
+  if (!changed.length) return existing
   const fieldStamps: Record<string, string> = {
     ...(existing.fieldStamps ??
       Object.fromEntries(Object.keys(existing).filter((k) => !META.has(k)).map((k) => [k, existing.updatedAt]))),
   }
-  for (const key of Object.keys(changes)) fieldStamps[key] = updatedAt
+  for (const key of changed) fieldStamps[key] = updatedAt
   return { ...existing, ...changes, updatedAt, fieldStamps }
 }
 
 /** Records written before field stamps existed count as one change of all their fields. */
 const stampOf = (record: Stamped, key: string) => (record.fieldStamps ? (record.fieldStamps[key] ?? '') : record.updatedAt)
 
-const json = (value: unknown) => JSON.stringify(value) ?? ''
 
 export type Merged<T> = {
   /** `both`: fields of each side survived, the record is new and must be sent again */
@@ -61,11 +66,13 @@ export function mergeRecords<T extends Stamped>(local: T, remote: T): Merged<T> 
     else fromRemote = true
   }
 
-  if (!fromLocal || !fromRemote) {
-    // nothing is combined: the newer record as a whole stays, like before
-    const remoteWins = fromRemote || (!fromLocal && isNewer(remote.updatedAt, local.updatedAt))
-    return remoteWins ? { outcome: 'remote', record: remote } : { outcome: 'local', record: local }
+  if (!fromLocal) {
+    // nothing of the local record survives on its own: the newer record as a whole stays
+    return fromRemote || isNewer(remote.updatedAt, local.updatedAt) ? { outcome: 'remote', record: remote } : { outcome: 'local', record: local }
   }
+  // The local record wins, but the server keeps the remote one if that is stamped later as a
+  // whole and would refuse the local one: then it has to go out again with a new stamp.
+  if (!fromRemote && local.updatedAt > remote.updatedAt) return { outcome: 'local', record: local }
   const updatedAt = local.updatedAt > remote.updatedAt ? local.updatedAt : remote.updatedAt
   return { outcome: 'both', record: { ...merged, id: b.id, updatedAt, fieldStamps } as unknown as T }
 }

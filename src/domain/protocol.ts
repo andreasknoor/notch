@@ -25,6 +25,15 @@ export const LIMITS = {
   recordBytes: 4096,
   counters: 200,
   events: 200_000,
+  categories: 100,
+  /** stored data per account, about 80,000 counts */
+  accountBytes: 20_000_000,
+  /** stored data of all accounts together, below the 0.5 GB of the free Neon plan */
+  totalBytes: 350_000_000,
+  /** five-minute database windows one account may use per day, so no single key can use up the shared ones */
+  accountWindowsPerDay: 24,
+  /** how far ahead of the server a device clock may be */
+  clockSkewMs: 300_000,
   /** requests per minute and IP address, per server instance */
   requestsPerMinutePerIp: 60,
   /** keys the server does not know yet (new accounts, typos, guesses) that may reach the database per day, in total */

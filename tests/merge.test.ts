@@ -13,6 +13,15 @@ describe('patch', () => {
     expect(next.fieldStamps).toEqual({ name: t(5), color: t(1), order: t(1) })
   })
 
+  it('stamps only fields whose value changes, so a saved form leaves the others alone', () => {
+    const next = patch(base, { name: 'Meetings', color: base.color, order: 0 }, t(5))
+    expect(next.fieldStamps).toEqual({ name: t(5), color: t(1), order: t(1) })
+  })
+
+  it('leaves a record untouched when nothing changes', () => {
+    expect(patch(base, { name: 'Calls' }, t(5))).toBe(base)
+  })
+
   it('remembers when a field was removed', () => {
     const next = patch({ ...base, goal: 3 }, { goal: undefined }, t(5))
     expect(next.fieldStamps!.goal).toBe(t(5))
@@ -33,6 +42,16 @@ describe('mergeRecords', () => {
     const remote = patch(base, { name: 'Theirs' }, t(4))
     expect(mergeRecords(local, remote).outcome).toBe('local')
     expect(mergeRecords(remote, local).outcome).toBe('remote')
+  })
+
+  it('sends the local record again when it wins but the server holds a later one', () => {
+    // the remote record is later as a whole, but only because of a field with the same value
+    const local = patch(base, { color: '#000000' }, t(5))
+    const remote = patch(base, { order: 0, name: 'Calls', step: 2 } as never, t(6))
+    const same = { ...remote, step: undefined, fieldStamps: { ...remote.fieldStamps, step: t(1) } }
+    const { outcome, record } = mergeRecords(local, same as Rec)
+    expect(outcome).toBe('both')
+    expect(record).toMatchObject({ color: '#000000' })
   })
 
   it('decides alike on both devices', () => {

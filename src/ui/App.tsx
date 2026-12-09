@@ -22,17 +22,21 @@ import { LegalScreen } from './LegalScreen'
 import { ReportScreen } from './ReportScreen'
 import { SettingsScreen } from './SettingsScreen'
 
+// Two live queries: sync status and outbox change often, and must not make all counts load again.
+const loadEvents = () => db.events.toArray()
 const load = async () => ({
   categories: await db.categories.toArray(),
   counters: await db.counters.toArray(),
-  events: await db.events.toArray(),
   settings: (await db.meta.get('settings'))?.value as Partial<Settings> | undefined,
   sync: (await db.meta.get('sync'))?.value as SyncState | undefined,
   pending: await db.outbox.count(),
 })
 
 export function App({ linkKey }: { linkKey: string | null }) {
-  const data = useLiveQuery(load)
+  const core = useLiveQuery(load)
+  const allEvents = useLiveQuery(loadEvents)
+  const data = useMemo(() => (core && allEvents ? { ...core, events: allEvents } : undefined), [core, allEvents])
+  const events = useMemo(() => allEvents?.filter((e) => !e.deleted) ?? [], [allEvents])
   const [connectKey, setConnectKey] = useState(linkKey)
   const route = useRoute()
   const today = useToday()
@@ -74,7 +78,6 @@ export function App({ linkKey }: { linkKey: string | null }) {
   const categories = data.categories.filter((c) => !c.deleted).sort((a, b) => a.order - b.order)
   const existing = data.counters.filter((c) => !c.deleted).sort((a, b) => a.order - b.order)
   const counters = existing.filter((c) => !c.archived)
-  const events = data.events.filter((e) => !e.deleted)
 
   const [page, id, action] = route
   const counter = page === 'counter' ? counters.find((c) => c.id === id) : undefined

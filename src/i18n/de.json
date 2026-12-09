@@ -279,5 +279,6 @@
   "detail.resetTitle": "„{name}“ zurücksetzen?",
   "detail.resetConfirm": "Der Zähler startet wieder bei 0. Der bisherige Stand ({total}) bleibt im Archiv als „{archived}“ erhalten und erscheint weiter in der Auswertung.",
   "detail.resetName": "{name} (bis {date})",
-  "detail.resetDone": "Zurückgesetzt. Die alten Werte findest du im Archiv."
+  "detail.resetDone": "Zurückgesetzt. Die alten Werte findest du im Archiv.",
+  "sync.error.clock": "Die Uhr dieses Geräts geht vor. Stelle Datum und Uhrzeit automatisch ein, dann wird wieder synchronisiert. Deine Daten bleiben erhalten."
 }
