@@ -52,6 +52,7 @@ type Settings = { lang: 'de' | 'en'; theme: 'system' | 'light' | 'dark'; weekSta
 - Once there is a counter, the app asks the browser to keep its storage persistent and shows the answer in the settings (8 Dec 2026).
 - Undo removes the counter's last event (deletion marker).
 - −1 creates an event with delta −1. A day's value is never negative.
+- Reset (detail view, with a confirmation): the counter starts again at 0. The old counter keeps all its counts and goes to the archive as "<name> (until <date>)"; a new counter with the same settings, goal and position takes its place. Values from before therefore stay in the insights, and the archive can restore or delete them for good (9 Dec 2026).
 - Backdating: pick date and time. Single events can be edited or deleted in the history.
 - The week starts on Monday, with calendar weeks according to ISO 8601. What counts is the device's local time zone at the moment of counting.
 

@@ -60,3 +60,17 @@ describe('repository', () => {
     expect((await db.counters.get(id))!.categoryId).toBeUndefined()
   })
 })
+
+describe('reset', () => {
+  it('archives the old counter with its counts and starts an identical one at zero', async () => {
+    const id = await repo.createCounter({ name: 'Calls', description: 'long ones', color: '#2563EB', step: 2, goal: { period: 'week', target: 5 } })
+    await repo.count(id)
+    const next = (await repo.resetCounter(id, 'Calls (until today)'))!
+    const [old, fresh] = await db.counters.bulkGet([id, next])
+    expect(old).toMatchObject({ name: 'Calls (until today)', archived: true })
+    expect(fresh).toMatchObject({ name: 'Calls', description: 'long ones', step: 2, goal: { period: 'week', target: 5 }, archived: false, order: old!.order })
+    expect(await total(id)).toBe(2)
+    expect(await total(next)).toBe(0)
+  })
+})
+

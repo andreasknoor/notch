@@ -101,3 +101,27 @@ test('shows the total by default and says when a backdated count is outside the 
   await expect(page.getByRole('button', { name: 'Total', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await expectValue(page, 'Calls', 2)
 })
+
+test('resets a counter after asking, keeping the old values in the archive', async ({ page }) => {
+  await open(page)
+  await addCounter(page, 'Calls')
+  await tap(page, 'Calls')
+  await tap(page, 'Calls')
+  await page.getByRole('button', { name: 'Details for Calls' }).click()
+
+  await page.getByRole('button', { name: 'Reset' }).click()
+  await expect(page.getByRole('dialog')).toContainText('The current total (2)')
+  await expectAccessible(page)
+  await page.getByRole('dialog').locator('.button-row').getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.locator('.detail-value')).toHaveText('2')
+
+  await page.getByRole('button', { name: 'Reset' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Reset' }).click()
+  await expect(page.locator('.detail-value')).toHaveText('0')
+  await expect(page.getByText('Reset. The old values are in the archive.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Reset' })).toHaveCount(0)
+
+  await page.evaluate(() => (location.hash = '#/settings'))
+  await expect(page.locator('.archived-name')).toHaveText(/^Calls \(until /)
+})
+

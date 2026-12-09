@@ -67,6 +67,23 @@ export const purgeCounter = (id: string) =>
   })
 
 /**
+ * Starts a counter again at zero: the old one keeps all its counts in the archive under
+ * `archivedName`, a new one with the same settings takes its place. Returns the new id.
+ */
+export const resetCounter = (id: string, archivedName: string) =>
+  write(async () => {
+    const old = await db.counters.get(id)
+    if (!old || old.deleted) return undefined
+    const updatedAt = await stamp()
+    const next = crypto.randomUUID()
+    const { name, description, color, categoryId, step, goal, order } = old
+    await db.counters.add({ id: next, name, description, color, categoryId, step, goal, order, archived: false, updatedAt })
+    await db.counters.put(patch(old, { archived: true, name: archivedName }, updatedAt))
+    await track('counter', [next, id], updatedAt)
+    return next
+  })
+
+/**
  * Puts the counters into the given order. They keep their set of order values, so
  * counters outside the list stay where they are, and only moved ones are written.
  */

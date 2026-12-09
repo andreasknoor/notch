@@ -274,5 +274,10 @@
   "view.normal": "Normal",
   "view.compact": "Kompakt",
   "view.hint": "Gilt für die Zählerliste auf diesem Gerät. Kompakt blendet Beschreibungen aus.",
-  "counter.restored": "Wiederhergestellter Zähler"
+  "counter.restored": "Wiederhergestellter Zähler",
+  "detail.reset": "Zurücksetzen",
+  "detail.resetTitle": "„{name}“ zurücksetzen?",
+  "detail.resetConfirm": "Der Zähler startet wieder bei 0. Der bisherige Stand ({total}) bleibt im Archiv als „{archived}“ erhalten und erscheint weiter in der Auswertung.",
+  "detail.resetName": "{name} (bis {date})",
+  "detail.resetDone": "Zurückgesetzt. Die alten Werte findest du im Archiv."
 }

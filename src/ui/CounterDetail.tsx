@@ -1,14 +1,17 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import * as repo from '../db/repo'
 import { byTimeDesc, dayValue, goalProgress, inView, lastRecorded, periodTotal, VIEWS, type DayTotals, type View } from '../domain/aggregate'
 import type { Counter, CountEvent } from '../domain/types'
 import { useI18n } from '../i18n'
-import { Icon, Segmented } from './components'
+import { ConfirmSheet, Icon, Segmented } from './components'
 import { EventSheet } from './EventSheet'
 import { useCount } from './counting'
 import { goBack, navigate, usePop } from './hooks'
 
 const PAGE = 20
+
+/** the counter that just took the place of a reset one, for the notice after the switch */
+let resetTo: string | undefined
 
 type Props = {
   counter: Counter
@@ -27,6 +30,14 @@ export function CounterDetail({ counter, events, totals, today, period, onPeriod
   const outside = added && !inView(added.day, period, today) ? added : undefined
   const [sheet, setSheet] = useState<{ event?: CountEvent }>()
   const [limit, setLimit] = useState(PAGE)
+  const [confirmReset, setConfirmReset] = useState(false)
+  const justReset = resetTo === counter.id
+  useEffect(
+    () => () => {
+      if (resetTo === counter.id) resetTo = undefined
+    },
+    [counter.id],
+  )
 
   const own = events.filter((e) => e.counterId === counter.id).sort(byTimeDesc)
   const last = lastRecorded(own)
@@ -36,6 +47,13 @@ export function CounterDetail({ counter, events, totals, today, period, onPeriod
   const count = useCount()
 
   const Root = panel ? 'aside' : 'main'
+  const reset = async () => {
+    const next = await repo.resetCounter(counter.id, t('detail.resetName', { name: counter.name, date: day(today) }))
+    if (!next) return
+    resetTo = next
+    // the old counter is archived: its page must not stay in the history
+    navigate(`counter/${next}`, true)
+  }
 
   return (
     <Root
@@ -73,8 +91,9 @@ export function CounterDetail({ counter, events, totals, today, period, onPeriod
           {num(value)}
         </div>
         <p role="status" className="detail-notice">
-          {outside &&
-            t('detail.outside', { amount: signed(outside.amount), date: day(outside.day), period: t(`period.${period}`) })}
+          {outside
+            ? t('detail.outside', { amount: signed(outside.amount), date: day(outside.day), period: t(`period.${period}`) })
+            : justReset && t('detail.resetDone')}
         </p>
         {goal && (
           <div className="goal center">
@@ -139,6 +158,14 @@ export function CounterDetail({ counter, events, totals, today, period, onPeriod
             </button>
           )}
         </section>
+
+        {own.length > 0 && (
+          <div className="detail-reset">
+            <button type="button" className="pill" onClick={() => setConfirmReset(true)}>
+              {t('detail.reset')}
+            </button>
+          </div>
+        )}
       </div>
       {sheet && (
         <EventSheet
@@ -146,6 +173,18 @@ export function CounterDetail({ counter, events, totals, today, period, onPeriod
           event={sheet.event}
           onAdded={(day, amount) => setAdded({ day, amount })}
           onClose={() => setSheet(undefined)}
+        />
+      )}
+      {confirmReset && (
+        <ConfirmSheet
+          title={t('detail.resetTitle', { name: counter.name })}
+          text={t('detail.resetConfirm', {
+            total: num(periodTotal(totals, counter.id, 'total', today)),
+            archived: t('detail.resetName', { name: counter.name, date: day(today) }),
+          })}
+          confirm={t('detail.reset')}
+          onConfirm={() => void reset()}
+          onClose={() => setConfirmReset(false)}
         />
       )}
     </Root>
