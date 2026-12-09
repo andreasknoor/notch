@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decide, DEBOUNCE_MS, PUSH_INTERVAL_MS, pushDelay } from '../src/domain/syncPolicy'
+import { decide, DEBOUNCE_MS, LEAVE_PUSH_INTERVAL_MS, PULL_INTERVAL_MS, PUSH_INTERVAL_MS, pushDelay } from '../src/domain/syncPolicy'
 
 const now = 100 * PUSH_INTERVAL_MS
 const ago = (ms: number) => now - ms
@@ -11,9 +11,9 @@ describe('sync policy', () => {
     expect(decide('hidden', { pending: false }, now)).toBe('none')
   })
 
-  it('sends changes automatically at most every two hours', () => {
+  it('sends changes automatically at most every two hours while the app is open', () => {
     const recent = { pending: true, lastPushAt: ago(60 * 60_000), lastAttemptAt: ago(60 * 60_000), lastChangeAt: ago(DEBOUNCE_MS) }
-    expect(decide('hidden', recent, now)).toBe('none')
+    expect(decide('open', recent, now)).toBe('pull')
     expect(decide('timer', recent, now)).toBe('none')
     expect(pushDelay(recent, now)).toBe(60 * 60_000)
     const due = { ...recent, lastPushAt: ago(PUSH_INTERVAL_MS) }
@@ -29,5 +29,26 @@ describe('sync policy', () => {
 
   it('always sends on request', () => {
     expect(decide('manual', { pending: true, lastPushAt: now }, now)).toBe('push')
+  })
+
+  it('sends pending changes on leaving the app if the last push is an hour ago', () => {
+    const left = { pending: true, lastPushAt: ago(LEAVE_PUSH_INTERVAL_MS), lastChangeAt: ago(5_000) }
+    expect(decide('hidden', left, now)).toBe('push')
+    expect(decide('hidden', { ...left, lastPushAt: ago(LEAVE_PUSH_INTERVAL_MS - 60_000) }, now)).toBe('none')
+    expect(decide('hidden', { ...left, pending: false }, now)).toBe('none')
+  })
+
+  it('does not let fetching on opening hold back sending on leaving', () => {
+    // opened a minute ago (fetch), counted, and left
+    const quick = { pending: true, lastPushAt: ago(PUSH_INTERVAL_MS * 3), lastAttemptAt: ago(60_000), lastChangeAt: ago(10_000) }
+    expect(decide('hidden', quick, now)).toBe('push')
+  })
+
+  it('waits 15 minutes after a failed attempt', () => {
+    const failed = { pending: true, failed: true, lastAttemptAt: ago(60_000), lastChangeAt: ago(DEBOUNCE_MS) }
+    expect(decide('hidden', failed, now)).toBe('none')
+    expect(decide('timer', failed, now)).toBe('none')
+    expect(pushDelay(failed, now)).toBe(PULL_INTERVAL_MS - 60_000)
+    expect(decide('hidden', { ...failed, lastAttemptAt: ago(PULL_INTERVAL_MS) }, now)).toBe('push')
   })
 })

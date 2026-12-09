@@ -169,7 +169,7 @@
   "sync.last": "Last synced: {time}",
   "sync.never": "Not uploaded yet.",
   "sync.pending": "Not sent yet: {count}",
-  "sync.rhythm": "Changes are sent automatically at most every 2 hours, while the app is open or when you leave it.",
+  "sync.rhythm": "While the app is open, changes are sent automatically at most every 2 hours. When you leave the app, they go out if the last send is at least an hour ago.",
   "sync.now": "Sync now",
   "sync.busy": "Please wait …",
   "sync.yourKey": "Your sync key",

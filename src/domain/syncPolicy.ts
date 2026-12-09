@@ -1,9 +1,13 @@
 /**
- * When to talk to the server. Every wake-up of the database is expensive (spec 5a), so
- * local changes are sent automatically at most every two hours.
+ * When to talk to the server. Every wake-up of the database is expensive (spec 5a), so while
+ * the app is open, local changes are sent automatically at most every two hours. Leaving the
+ * app is the last chance a web app has to send (it cannot sync in the background), so then
+ * pending changes go out if the last push is at least an hour ago (decided 9 Dec 2026, with the
+ * acceptance criterion raised from 10 to 15 wake-ups a day).
  */
 export const DEBOUNCE_MS = 2 * 60_000
 export const PUSH_INTERVAL_MS = 2 * 60 * 60_000
+export const LEAVE_PUSH_INTERVAL_MS = 60 * 60_000
 export const PULL_INTERVAL_MS = 15 * 60_000
 
 export type Trigger = 'open' | 'timer' | 'hidden' | 'manual'
@@ -20,17 +24,19 @@ export type SyncTimes = {
 
 const since = (time: number | undefined, now: number) => (time === undefined ? Infinity : now - time)
 
-// After a failure, wait longer: retrying every two minutes would amount to polling.
-const retryAfter = (s: SyncTimes) => (s.failed ? PULL_INTERVAL_MS : DEBOUNCE_MS)
+// After a failure, wait before trying again: retrying every few minutes would amount to polling.
+// A successful attempt (such as fetching on opening) holds back nothing.
+const backingOff = (s: SyncTimes, now: number) => s.failed === true && since(s.lastAttemptAt, now) < PULL_INTERVAL_MS
 
-const mayPush = (s: SyncTimes, now: number) =>
-  s.pending && since(s.lastPushAt, now) >= PUSH_INTERVAL_MS && since(s.lastAttemptAt, now) >= retryAfter(s)
+const mayPush = (s: SyncTimes, now: number, interval: number) =>
+  s.pending && since(s.lastPushAt, now) >= interval && !backingOff(s, now)
 
 /** "push" sends pending changes and fetches in the same request; "pull" only fetches. */
 export function decide(trigger: Trigger, state: SyncTimes, now: number): 'push' | 'pull' | 'none' {
   if (trigger === 'manual') return 'push'
-  if (mayPush(state, now)) {
-    // the timer waits for the changes to settle; opening and leaving the app do not
+  if (trigger === 'hidden') return mayPush(state, now, LEAVE_PUSH_INTERVAL_MS) ? 'push' : 'none'
+  if (mayPush(state, now, PUSH_INTERVAL_MS)) {
+    // the timer waits for the changes to settle; opening the app does not
     if (trigger !== 'timer' || since(state.lastChangeAt, now) >= DEBOUNCE_MS) return 'push'
   }
   if (trigger === 'open' && since(state.lastAttemptAt, now) >= PULL_INTERVAL_MS) return 'pull'
@@ -43,7 +49,7 @@ export function pushDelay(state: SyncTimes, now: number): number | undefined {
   const due = Math.max(
     (state.lastChangeAt ?? 0) + DEBOUNCE_MS,
     (state.lastPushAt ?? -PUSH_INTERVAL_MS) + PUSH_INTERVAL_MS,
-    (state.lastAttemptAt ?? -retryAfter(state)) + retryAfter(state),
+    state.failed ? (state.lastAttemptAt ?? -PULL_INTERVAL_MS) + PULL_INTERVAL_MS : 0,
   )
   return Math.max(0, due - now)
 }

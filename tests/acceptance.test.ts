@@ -1,6 +1,7 @@
 /**
  * Spec 5a: a day with 30 counts on one device and occasional use of a second one
- * must cause at most 10 wake-ups of the database. Uses the real policy and API.
+ * must cause at most 15 wake-ups of the database, and at most 20 if the second device is opened
+ * every half hour (both 10 until 9 Dec 2026, when leaving the app started to send hourly). Uses the real policy and API.
  */
 import { describe, expect, it } from 'vitest'
 import { handleSync } from '../server/handler'
@@ -102,17 +103,18 @@ async function simulate(countTimes: number[], secondDeviceOpens: number[]) {
 const hours = (h: number) => h * 60
 
 describe('database wake-ups per day', () => {
-  it('stays within 10 for 30 counts spread over ten hours and five visits on a second device', async () => {
+  it('stays within 15 for 30 counts spread over ten hours and five visits on a second device', async () => {
     const counts = Array.from({ length: 30 }, (_, i) => hours(8.5) + i * 20)
     const visits = [9, 11, 13.2, 16, 19].map(hours)
     const result = await simulate(counts, visits)
     expect(result.wakeUps).toBeGreaterThan(0)
-    expect(result.wakeUps).toBeLessThanOrEqual(10)
+    expect(result.wakeUps).toBeLessThanOrEqual(15)
   }, 30_000)
 
-  it('also holds when the second device is opened every half hour', async () => {
+  // the extreme case: every push of the counting device is fetched by the other one soon after
+  it('stays within 20 when the second device is opened every half hour', async () => {
     const counts = Array.from({ length: 30 }, (_, i) => hours(8.5) + i * 20)
     const visits = Array.from({ length: 24 }, (_, i) => hours(8.75) + i * 30)
-    expect((await simulate(counts, visits)).wakeUps).toBeLessThanOrEqual(10)
+    expect((await simulate(counts, visits)).wakeUps).toBeLessThanOrEqual(20)
   }, 30_000)
 })
