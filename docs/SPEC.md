@@ -42,6 +42,7 @@ type CountEvent = {
   at: string            // time of the count (ISO with time zone offset), can be backdated
   delta: number         // +step or −1
   note?: string         // optional
+  createdAt: string     // HLC: when it was recorded (decides "last count")
   updatedAt: string
   deleted?: boolean
 }
@@ -50,10 +51,11 @@ type Settings = { lang: 'de' | 'en'; theme: 'system' | 'light' | 'dark'; weekSta
 ```
 
 - Once there is a counter, the app asks the browser to keep its storage persistent and shows the answer in the settings (8 Dec 2026).
-- Undo removes the counter's last event (deletion marker).
-- −1 creates an event with delta −1. A day's value is never negative.
+- Undo removes the counter's last event (deletion marker). "Last" (for undo and the note) means the one recorded last, not the latest point in time.
+- −1 creates an event with delta −1. A day's value is max(0, sum of its deltas); weeks and months add up these day values.
 - Reset (detail view, with a confirmation): the counter starts again at 0. The old counter keeps all its counts and goes to the archive as "<name> (until <date>)"; a new counter with the same settings, goal and position takes its place. Values from before therefore stay in the insights, and the archive can restore or delete them for good (9 Dec 2026).
-- Backdating: pick date and time. Single events can be edited or deleted in the history.
+- Backdating: pick date and time, never in the future. Single events can be edited or deleted in the history.
+- Deleting for good leaves deletion markers for the counter and its events; names and notes are emptied.
 - The week starts on Monday, with calendar weeks according to ISO 8601. What counts is the device's local time zone at the moment of counting.
 
 ## 3. Features v1
@@ -65,17 +67,21 @@ type Settings = { lang: 'de' | 'en'; theme: 'system' | 'light' | 'dark'; weekSta
 - Brief visual feedback (animation), optionally a click sound. Vibration is not reliable on the iPhone.
 - Detail: large number, +1, −1, undo, backdate, note for the last count, recent counts, progress towards the goal.
 - Create counters, edit them (name, description, colour, category, step, goal), sort (drag and drop), archive, delete permanently from the archive.
+- Sorting works within a category, by handle or (for keyboard and VoiceOver) by arrow buttons; the category is changed in the counter itself.
+- The click sound plays only when counting up, is off by default and is stored per device (not synced).
 
 ### Insights
 - Ranges: total (the default at every start, from the first count until today, without a previous-period comparison), week, month and a custom range (8 Dec 2026; quarter and year were removed here, the report still offers a quarter).
 - Views: bars per period (single or stacked), comparison with the previous period in %, totals per category, calendar heatmap per counter and a table of counters × periods.
 - KPIs: total, average per period, strongest period, change from the previous period, goal attainment.
-- On the phone the content is stacked, on the desktop it is a wide dashboard (see the prototype "Insights on desktop").
+- On the phone the content is stacked, on the desktop it is a wide dashboard.
+- The previous-period comparison is fair for running periods: it compares up to the same point of the previous period (Tuesday against Tuesday). The average counts only periods from the first count on, without the unfinished current one. Goal attainment counts the goal periods reached within the range; running ones only once the goal is reached.
+- Archived counters stay in insights and report if they have data in the range.
 - **Report view** (month or quarter), optimised for printing so it can be saved as a PDF via "Print". Meant for conversations at work. iOS cannot print from a home screen app, so there the app creates the PDF itself and opens the share sheet (8 Dec 2026).
 
 ### Export and backup
-- CSV: one row per event (date, time, counter, category, delta, note) and an aggregated CSV of the selected range.
-- JSON: a complete backup that can be imported again (on import the data is merged by ID).
+- CSV: one row per event (date, time, counter, category, delta, note) and an aggregated CSV of the selected range. Separator `;` in German, `,` in English, UTF-8 with BOM.
+- JSON: a complete backup that can be imported again. Import merges by ID like sync (the newer state wins; nothing changed or deleted since the backup is rolled back), rejects a faulty file as a whole, and takes over language and appearance only on a device without its own setting.
 
 ### Language and appearance
 - German and English. The language initially follows the browser and can be changed in the settings. Texts live in simple JSON dictionaries.
@@ -116,6 +122,7 @@ When connecting, the app asks whether the local data of the new device should be
 - Protection against outside abuse (8 Dec 2026): at most 60 requests per minute and IP (held in memory only, nothing is stored), at most 20 keys unknown to the server per day in total, and Neon is used in at most 40 five-minute windows per day at all, of which one account may use at most 24 (9 Dec 2026), so a single key cannot close sync for everybody. Beyond that the API answers `429` and the data stays local.
 - Clock check (9 Dec 2026): the server refuses changes stamped more than 5 minutes ahead of its own time (`422`, with the server time), because a clock running ahead would win every later conflict. If the device clock is right again, the app restamps the waiting changes and sends them; otherwise it asks the user to set the clock.
 - Records arriving by sync are checked like a backup import; broken ones are skipped.
+- An account is only created on the server when sync is turned on (`create`), so a mistyped key creates nothing. Large data sets go in blocks of 5000 changes (several requests on the first upload); the response leaves out what the same request has just sent. Language and appearance are synced too (entity `settings`); the dev server's sample data never is.
 - Overview of recent syncs in the settings (9 Dec 2026): for the last 10 syncs that exchanged anything, what went from this device to the server and what came back, per kind (counts, counters, categories, settings) as new, changed or deleted, counts also per counter, plus merged, restored and skipped records. Kept on the device only (`meta.syncLog`); it costs no request.
 - Security headers (9 Dec 2026): a strict Content-Security-Policy (scripts and styles from the app only, no framing), `nosniff`, `no-referrer` and a Permissions-Policy that allows the camera only for the QR scanner. The preview server used by the browser tests sends the same headers.
 
@@ -173,7 +180,7 @@ Andreas also uses the Neon free tier for other projects, and the scarce resource
 **Decided (8 Dec 2026): sync storage is Neon.** Postgres in a separate Neon project is the data store. The change counter (rule 5) lives in a store without compute billing (Upstash Redis Free or Vercel Edge Config), so that Neon is only woken for real changes. Upstash Redis as the only storage is thereby rejected.
 
 ## 6. Screens
-1. **Counters** (start screen): coloured list by category, as in prototype A.
+1. **Counters** (start screen): coloured list by category.
 2. **Counter detail:** counting, undo, backdate, note, history.
 3. **Edit / new counter**
 4. **Insights:** phone and desktop.
@@ -181,13 +188,7 @@ Andreas also uses the Neon free tier for other projects, and the scarce resource
 6. **Settings:** language, theme, list view, manage categories, archive, sync and data (key, QR, connect, export/import).
 7. **Legal notice and privacy policy** (8 Dec 2026), reached from the settings. Operator details are set at build time. The code is MIT licensed.
 
-## 7. Implementation stages
-1. **Local MVP:** counters, categories, counting, detail, goals, archive, German/English, dark mode, offline PWA, JSON/CSV export.
-2. **Insights:** periods, charts, table, heatmap, previous-period comparison, report view.
-3. **Sync:** generate a key, connect via QR, text or link, sync API, Neon, renew key and end sync.
-4. **Polish:** import, drag and drop, sound feedback, performance, Playwright tests.
-
-## 8. Open points
+## 7. Open points
 - ~~Choice of UI direction~~ → **Prototype A (colour list)** is chosen.
 - ~~Storage for sync~~ → **Neon** + change counter (see 5a).
 - ~~App name~~ → **Notch** (8 Dec 2026).

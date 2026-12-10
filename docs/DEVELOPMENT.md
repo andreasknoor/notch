@@ -1,7 +1,7 @@
 # Development and operation
 
 Stack: Vite, React, TypeScript, Dexie (IndexedDB), vite-plugin-pwa, Vercel Functions, Neon, Upstash Redis.
-Rules and requirements: [SPEC.md](SPEC.md). Design reference: [prototype/](prototype/README.md).
+Rules and requirements: [SPEC.md](SPEC.md).
 
 ## Commands
 

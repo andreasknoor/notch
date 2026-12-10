@@ -2,7 +2,7 @@
 
 Notch is a free, ad-free PWA for counting work things (customer interviews, onboarding calls, positive moments …) with insights on phone and desktop. Tagline: "Count what matters." Name and tagline are brand: never translate them.
 
-**`docs/SPEC.md` is authoritative.** The design follows `docs/prototype/` (prototype A). Where they contradict, the spec wins. Ask about open questions instead of guessing.
+**`docs/SPEC.md` is authoritative.** The design follows the existing app. Ask about open questions instead of guessing.
 
 ## Fixed rules
 - **All persistent artefacts are in English:** documentation, code, comments, tests, commit messages, pull requests and memory notes. The conversation itself may be in German. The only German content is the app's German UI dictionary (`src/i18n/de.json`).
@@ -22,4 +22,4 @@ The version lives in `package.json` and is shown in the settings as major.minor 
 Vite + React + TypeScript, Dexie, vite-plugin-pwa, Vercel Functions (`/api`), `@neondatabase/serverless` (HTTP driver), Vitest, Playwright.
 
 ## Working method
-Implementation follows the stages in section 7 of the spec (all four are done). Logic (aggregation by period, ISO weeks, merge/HLC) gets unit tests.
+Logic (aggregation by period, ISO weeks, merge/HLC) gets unit tests.
