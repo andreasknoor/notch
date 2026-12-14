@@ -190,7 +190,7 @@ Andreas also uses the Neon free tier for other projects, and the scarce resource
 3. **Edit / new counter**
 4. **Insights:** phone and desktop.
 5. **Report** (print view)
-6. **Settings**, in this order (14 Dec 2026): sync, categories, archive, display and sound (language, theme, list view, click sound), data (export/import). The sync card shows the state, "Sync now" and "Connect another device" (key, QR, link); rhythm, account ID, recent syncs, renewing and ending sync are folded under "Details and management".
+6. **Settings**, one column in three tabs (14 Dec 2026): "Sync & data" (sync, export/import), "Counters" (categories, archive) and "App" (language, theme, list view, click sound, legal links, version). The tab is part of the address (`#/settings/counters`). A dot on the first tab shows that the key has not been confirmed as stored. The sync card shows the state, "Sync now" and "Connect another device" (key, QR, link); rhythm, account ID, recent syncs, renewing and ending sync are folded under "Details and management".
 7. **Legal notice and privacy policy** (8 Dec 2026), reached from the settings. Operator details are set at build time. The code is MIT licensed.
 
 ## 7. Open points

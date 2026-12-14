@@ -121,7 +121,7 @@ test('resets a counter after asking, keeping the old values in the archive', asy
   await expect(page.getByText('Reset. The old values are in the archive.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Reset' })).toHaveCount(0)
 
-  await page.evaluate(() => (location.hash = '#/settings'))
+  await page.evaluate(() => (location.hash = '#/settings/counters'))
   await expect(page.locator('.archived-name')).toHaveText(/^Calls \(until /)
 })
 

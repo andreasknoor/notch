@@ -69,6 +69,7 @@ test('picks the row up: it follows the pointer and settles when let go', async (
 test('sorts the categories in the settings', async ({ page }) => {
   await open(page)
   await go(page, 'Settings')
+  await page.getByRole('tab', { name: 'Counters' }).click()
   for (const name of ['Sales', 'Support']) {
     await page.getByLabel('New category').fill(name)
     await page.getByLabel('New category').press('Enter')

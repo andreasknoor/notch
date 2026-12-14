@@ -43,6 +43,7 @@ test('keeps the context of the numbers: step, goal period and period switch', as
   await expect(page.locator('.counter-step')).toHaveText('+10')
 
   await go(page, 'Settings')
+  await page.getByRole('tab', { name: 'App' }).click()
   await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Compact' }).click()
   await go(page, 'Counters')
   await expect(page.locator('.counter-step')).toHaveText('+10')

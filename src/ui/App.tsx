@@ -120,7 +120,7 @@ export function App({ linkKey }: { linkKey: string | null }) {
   } else if (page === 'settings') {
     section = 'settings'
     const sync = { sync: data.sync, pending: data.pending, log: data.syncLog }
-    screen = <SettingsScreen data={data} settings={settings} {...sync} />
+    screen = <SettingsScreen data={data} settings={settings} tab={id} {...sync} />
   } else {
     screen = <CounterList {...list} />
   }

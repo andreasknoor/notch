@@ -345,5 +345,9 @@
   "sync.accountHint": "Nur nötig, wenn du dich beim Betreiber meldest.",
   "settings.preferences": "Darstellung und Ton",
   "settings.restoreNamed": "Wiederherstellen: {name}",
-  "settings.purgeNamed": "Endgültig löschen: {name}"
+  "settings.purgeNamed": "Endgültig löschen: {name}",
+  "settings.tab.sync": "Sync & Daten",
+  "settings.tab.counters": "Zähler",
+  "settings.tab.app": "App",
+  "settings.keyUnsaved": "Key noch nicht gespeichert"
 }

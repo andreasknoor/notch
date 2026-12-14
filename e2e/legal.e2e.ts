@@ -4,6 +4,7 @@ import { expectAccessible, go, open } from './helpers'
 test('reaches the legal notice and the privacy policy from the settings', async ({ page }) => {
   await open(page)
   await go(page, 'Settings')
+  await page.getByRole('tab', { name: 'App' }).click()
   await page.getByRole('button', { name: 'Legal notice' }).click()
   await expect(page.getByText('Example Street 1')).toBeVisible()
   await expect(page.getByRole('link', { name: 'jane@example.com' })).toBeVisible()

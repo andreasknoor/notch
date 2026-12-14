@@ -345,5 +345,9 @@
   "sync.accountHint": "Only needed if you contact the operator.",
   "settings.preferences": "Display and sound",
   "settings.restoreNamed": "Restore: {name}",
-  "settings.purgeNamed": "Delete permanently: {name}"
+  "settings.purgeNamed": "Delete permanently: {name}",
+  "settings.tab.sync": "Sync & data",
+  "settings.tab.counters": "Counters",
+  "settings.tab.app": "App",
+  "settings.keyUnsaved": "Key not stored yet"
 }

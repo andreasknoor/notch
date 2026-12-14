@@ -56,11 +56,33 @@ test('a notice does not cover the end of a screen', async ({ page }) => {
   }).toPass({ timeout: 3000 })
 })
 
-test('starts with the sync card and keeps the key to connect with folded away', async ({ page }) => {
+test('opens on sync and data and keeps the key to connect with folded away', async ({ page }) => {
   await open(page, '/#/settings')
-  await expect(page.locator('main h2')).toHaveText(['Sync', 'Categories', 'Archive', 'Display and sound', 'Export & backup'], { ignoreCase: true })
+  await expect(page.getByRole('tab', { name: 'Sync & data' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.locator('main h2')).toHaveText(['Sync', 'Export & backup'])
   await expect(page.getByRole('textbox', { name: /Type or paste the key/ })).toBeHidden()
   await page.getByRole('button', { name: 'Connect with an existing key' }).click()
   await expect(page.getByRole('textbox', { name: /key/i })).toBeVisible()
   await expectAccessible(page)
+})
+
+test('keeps the chosen tab when coming back and moves through the tabs with the keys', async ({ page }) => {
+  await open(page, '/#/settings')
+  await page.getByRole('tab', { name: 'App' }).click()
+  await page.getByRole('button', { name: 'Privacy', exact: true }).click()
+  await page.getByRole('button', { name: 'Back' }).click()
+  await expect(page.getByRole('tab', { name: 'App' })).toHaveAttribute('aria-selected', 'true')
+  await page.getByRole('tab', { name: 'App' }).press('ArrowRight')
+  await expect(page.getByRole('tab', { name: 'Sync & data' })).toBeFocused()
+  await page.keyboard.press('ArrowRight')
+  await expect(page.locator('main h2')).toHaveText(['Categories', 'Archive'])
+})
+
+test('shows on the tab that the key is not stored yet', async ({ page }) => {
+  await open(page, '/#/settings')
+  await page.getByRole('button', { name: 'Turn on sync' }).click()
+  await expect(page.getByRole('tab', { name: /^Sync & data ?, Key not stored yet$/ })).toBeVisible()
+  await expectAccessible(page)
+  await page.getByRole('button', { name: 'I have stored it' }).click()
+  await expect(page.getByRole('tab', { name: 'Sync & data', exact: true })).toBeVisible()
 })

@@ -10,6 +10,7 @@
   --on-strong: #ffffff;
   --danger: #b91c1c;
   --faint: #edeff2;
+  --attention: #b45309;
   --mark-filter: none;
   color-scheme: light;
 }
@@ -25,6 +26,7 @@
   --on-strong: #15171a;
   --danger: #ff8a8a;
   --faint: #272b32;
+  --attention: #f59e0b;
   --mark-filter: brightness(1.35);
   color-scheme: dark;
 }
@@ -41,6 +43,7 @@
     --on-strong: #15171a;
     --danger: #ff8a8a;
     --faint: #272b32;
+    --attention: #f59e0b;
     --mark-filter: brightness(1.35);
     color-scheme: dark;
   }
@@ -475,7 +478,14 @@ tbody th .dot { display: inline-block; width: 8px; height: 8px; border-radius: 4
 .choices label span { display: flex; flex-direction: column; }
 .choices input, .check input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
 
-.cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+.panel { display: flex; flex-direction: column; gap: 14px; }
+.tabs button[aria-selected='true'] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18); }
+.flag { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: var(--attention); vertical-align: middle; }
+.pref { display: flex; flex-direction: column; gap: 6px; padding-top: 12px; border-top: 1px solid var(--faint); }
+.pref h3 { margin: 0; }
+.pref:first-of-type { padding-top: 0; border-top: 0; }
+.legal { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.legal .hint { text-align: center; }
 
 /* Tablet and up: top navigation, counter tiles */
 @media screen and (min-width: 700px) {
@@ -503,7 +513,12 @@ tbody th .dot { display: inline-block; width: 8px; height: 8px; border-radius: 4
   .kpis { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
   .kpis .wide { grid-column: auto; }
   .per-counter li { grid-template-columns: minmax(0, 1fr) 220px minmax(64px, auto); }
-  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .screen.settings { max-width: 760px; width: 100%; }
+  .segmented.tabs { align-self: stretch; }
+  .pref { display: grid; grid-template-columns: minmax(0, 1fr) 320px; column-gap: 16px; align-items: center; }
+  .pref h3 { grid-row: 1; }
+  .pref .segmented { grid-column: 2; grid-row: 1; justify-self: stretch; }
+  .pref p { grid-column: 1 / -1; }
   .paper { padding: 40px; }
   .banner { bottom: 16px; }
 }

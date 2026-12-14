@@ -59,13 +59,15 @@ for (const scheme of ['light', 'dark'] as const) {
     await expectAccessible(page)
     await page.getByRole('button', { name: 'Details for Calls' }).click()
     await expectAccessible(page)
-    await open(page, '/#/settings')
-    await expectAccessible(page)
+    for (const tab of ['sync', 'counters', 'app']) {
+      await open(page, `/#/settings/${tab}`)
+      await expectAccessible(page)
+    }
   })
 }
 
 test('remembers the click sound per device', async ({ page }) => {
-  await open(page, '/#/settings')
+  await open(page, '/#/settings/app')
   const group = page.getByRole('group', { name: 'Click sound' })
   await group.getByRole('button', { name: 'On' }).click()
   await page.reload()
@@ -74,7 +76,7 @@ test('remembers the click sound per device', async ({ page }) => {
 
 test('shows the version in the settings', async ({ page }) => {
   const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }
-  await open(page, '/#/settings')
+  await open(page, '/#/settings/app')
   await expect(page.getByText(`Version ${version.split('.').slice(0, 2).join('.')}`, { exact: true })).toBeVisible()
 })
 
