@@ -20,7 +20,6 @@ export function translator(lang: Lang) {
   })
   const decimal = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 })
   const percent = new Intl.NumberFormat(lang, { style: 'percent', maximumFractionDigits: 0, signDisplay: 'exceptZero' })
-  const share = new Intl.NumberFormat(lang, { style: 'percent', maximumFractionDigits: 0 })
   const dates = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(lang, { ...options, timeZone: 'UTC' })
   const dayShort = dates({ day: 'numeric', month: 'numeric' })
   const dayLong = dates({ day: 'numeric', month: 'short', year: 'numeric' })
@@ -41,8 +40,9 @@ export function translator(lang: Lang) {
     t,
     decimal: (value: number) => decimal.format(value),
     percent: (value: number | null) => (value === null ? '–' : percent.format(value)),
-    share: (value: number) => share.format(value),
     day: (day: DayKey) => dayLong.format(utcDate(day)),
+    weekday: (day: DayKey) => dates({ weekday: 'long' }).format(utcDate(day)),
+    monthName: (day: DayKey) => dates({ month: 'long' }).format(utcDate(day)),
     dayRange: (from: DayKey, to: DayKey) =>
       from === to ? dayLong.format(utcDate(from)) : dayLong.formatRange(utcDate(from), utcDate(to)),
     /** Compact name of a period, for axes and table heads. */

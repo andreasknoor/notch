@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { useI18n } from '../i18n'
 
 /** Horizontal scroll box that starts at the newest end and is reachable by keyboard. */
@@ -24,7 +24,25 @@ export function ScrollEnd({ label, signature, children }: { label: string; signa
 
 type Series = { id: string; name: string; color: string; values: number[] }
 
-export function BarChart({ labels, series, totals }: { labels: string[]; series: Series[]; totals: number[] }) {
+/** The bar of the running period is hatched: it is not comparable with finished ones yet. */
+const bar = (color: string, running: boolean) =>
+  ({ '--c': color, ...(running ? {} : { background: color }) }) as CSSProperties
+
+/** The course of one counter in a row; the numbers are in the table. */
+export function Spark({ values, color, running }: { values: number[]; color: string; running: number }) {
+  const max = Math.max(1, ...values)
+  return (
+    <div className={values.length > 20 ? 'spark dense' : 'spark'} aria-hidden="true">
+      {values.map((v, i) => (
+        <i key={i} className={i === running ? 'mark partial' : 'mark'} style={{ ...bar(color, i === running), height: `${(v / max) * 100}%` }} />
+      ))}
+    </div>
+  )
+}
+
+type BarProps = { labels: string[]; series: Series[]; totals: number[]; running: number }
+
+export function BarChart({ labels, series, totals, running }: BarProps) {
   const { t, num } = useI18n()
   const max = Math.max(1, ...totals)
   return (
@@ -38,9 +56,9 @@ export function BarChart({ labels, series, totals }: { labels: string[]; series:
                 s.values[i] ? (
                   <span
                     key={s.id}
-                    className="mark"
+                    className={i === running ? 'mark partial' : 'mark'}
                     title={`${s.name}: ${num(s.values[i])}`}
-                    style={{ flexGrow: s.values[i], background: s.color }}
+                    style={{ ...bar(s.color, i === running), flexGrow: s.values[i] }}
                   />
                 ) : null,
               )}

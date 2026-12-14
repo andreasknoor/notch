@@ -21,13 +21,3 @@ export const categoryColor = (categories: Category[], id: string): string => {
   const index = categories.findIndex((c) => c.id === id)
   return index < 0 ? NO_CATEGORY_COLOR : CATEGORY_COLORS[index % CATEGORY_COLORS.length]!
 }
-
-/** One series per category, adding up the series of its counters. */
-export function seriesByCategory(categories: Category[], groups: CategoryGroup[], counterSeries: Series[]): Series[] {
-  return groups.flatMap((group) => {
-    const own = counterSeries.filter((s) => group.counters.some((c) => c.id === s.id))
-    if (own.length === 0) return []
-    const values = own[0]!.values.map((_, i) => own.reduce((sum, s) => sum + s.values[i]!, 0))
-    return [{ id: group.id, name: group.name, color: categoryColor(categories, group.id), values }]
-  })
-}

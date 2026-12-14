@@ -75,8 +75,10 @@ type Settings = { lang: 'de' | 'en'; theme: 'system' | 'light' | 'dark'; weekSta
 
 ### Insights
 - Ranges: total (the default at every start, from the first count until today, without a previous-period comparison), week, month and a custom range (8 Dec 2026; quarter and year were removed here, the report still offers a quarter).
-- Views: bars per period (single or stacked), comparison with the previous period in %, totals per category, calendar heatmap per counter and a table of counters × periods.
-- KPIs: total, average per period, strongest period, change from the previous period, goal attainment.
+- Without a filter every counter is shown by itself, grouped by category, with its value, a small course over the periods and the comparison: different things are never added up into one headline (14 Dec 2026).
+- With a counter or category selected: KPIs (the running period so far, total, average per day/week/month, strongest one, goals reached) and bars per period (single or stacked).
+- Comparisons name both sides and show the difference as a number with an arrow, without percentages or red and green. The running period is hatched (14 Dec 2026).
+- In both cases a table of counters × periods and a calendar heatmap.
 - On the phone the content is stacked, on the desktop it is a wide dashboard.
 - The previous-period comparison is fair for running periods: it compares up to the same point of the previous period (Tuesday against Tuesday). The average counts only periods from the first count on, without the unfinished current one. Goal attainment counts the goal periods reached within the range; running ones only once the goal is reached.
 - Archived counters stay in insights and report if they have data in the range.

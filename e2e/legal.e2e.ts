@@ -41,6 +41,8 @@ test('runs under the production security headers without violating them', async 
   await page.getByRole('button', { name: 'Save' }).click()
   await page.getByRole('button', { name: /^Calls: \+/ }).click()
   await page.evaluate(() => (location.hash = '#/stats'))
+  await page.getByRole('heading', { name: 'Table' }).waitFor()
+  await page.getByRole('combobox', { name: 'Counter' }).selectOption({ label: 'Calls' })
   await page.getByRole('heading', { name: 'Trend' }).waitFor()
   await page.evaluate(() => (location.hash = '#/settings'))
   await page.getByRole('heading', { name: 'Settings' }).waitFor()

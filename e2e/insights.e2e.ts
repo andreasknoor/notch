@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { addCounter, go, open } from './helpers'
+import { addCounter, expectAccessible, go, open, tap } from './helpers'
 
 const LONG = 'Donaudampfschifffahrtsgesellschaftskapitänsgespräche'
 
@@ -36,4 +36,25 @@ test('breaks a long name instead of printing it over the numbers', async ({ page
   const name = page.locator('tbody th').first()
   await expect(name).toBeVisible()
   expect(await name.evaluate((cell) => cell.scrollWidth - cell.clientWidth)).toBeLessThanOrEqual(1)
+})
+
+test('shows every counter by itself and compares without percentages', async ({ page }) => {
+  await open(page)
+  await addCounter(page, 'Interviews')
+  await addCounter(page, 'Pages')
+  await tap(page, 'Interviews')
+  await go(page, 'Insights')
+  await page.getByRole('button', { name: 'Week', exact: true }).click()
+
+  // no sum of different things
+  await expect(page.locator('.kpis')).toHaveCount(0)
+  await expect(page.locator('.per-counter li')).toHaveCount(2)
+  await expect(page.locator('.per-counter li').first()).toContainText('↑ +1 (was 0)')
+  await expectAccessible(page)
+
+  await page.getByRole('combobox', { name: 'Counter' }).selectOption({ label: 'Interviews' })
+  await expect(page.locator('.kpis .card').first()).toContainText('This week so far')
+  await expect(page.locator('.kpis')).not.toContainText('%')
+  await expect(page.locator('.chart .partial')).toHaveCount(1)
+  await expectAccessible(page)
 })
