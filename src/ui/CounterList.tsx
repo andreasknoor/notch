@@ -7,6 +7,7 @@ import { Icon, Segmented } from './components'
 import { DemoCard } from './devTools'
 import { navigate, usePop, useStored } from './hooks'
 import { groupByCategory } from './insightsData'
+import * as repo from '../db/repo'
 import { SortList } from './SortList'
 import { useCount } from './counting'
 
@@ -66,7 +67,7 @@ export function CounterList({ categories, counters, totals, today, period, onPer
           {groups.map((group) => (
             <section key={group.id} className="group">
               <h2 className="sort-group">{group.name}</h2>
-              <SortList counters={group.counters} />
+              <SortList items={group.counters} onReorder={repo.reorderCounters} />
             </section>
           ))}
         </>

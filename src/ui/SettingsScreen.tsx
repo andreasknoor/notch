@@ -14,9 +14,13 @@ import { saveFile } from './download'
 import { navigate, useStored } from './hooks'
 import { ImportBackup } from './ImportBackup'
 import { playClick } from './sound'
+import { SortList } from './SortList'
 import { SyncCard } from './SyncCard'
 import type { SyncState } from '../sync/engine'
 import type { SyncLogEntry } from '../domain/syncLog'
+
+/** neutral, dark enough for white text in both themes */
+const CATEGORY_ROW_COLOR = '#475569'
 
 export type RawData = { categories: Category[]; counters: Counter[]; events: CountEvent[] }
 
@@ -28,6 +32,7 @@ export function SettingsScreen({ data, settings, sync, pending, revealKey, log }
   const archived = data.counters.filter((c) => c.archived && !c.deleted)
   const [purge, setPurge] = useState<Counter>()
   const [remove, setRemove] = useState<Category>()
+  const [sorting, setSorting] = useState(false)
   const [imported, setImported] = useState('')
   const [sound, setSound] = useStored('sound', false)
   const [view, setView] = useStored<ListView>('view', 'normal')
@@ -105,10 +110,27 @@ export function SettingsScreen({ data, settings, sync, pending, revealKey, log }
 
         <section className="card">
           <h2>{t('settings.categories')}</h2>
-          {categories.map((category) => (
-            <CategoryRow key={`${category.id}:${category.name}`} category={category} onDelete={() => setRemove(category)} />
-          ))}
-          <AddCategory />
+          {sorting && categories.length > 1 ? (
+            <>
+              <p className="muted">{t('list.sortHint')}</p>
+              <SortList items={categories.map((c) => ({ id: c.id, name: c.name, color: CATEGORY_ROW_COLOR }))} onReorder={repo.reorderCategories} />
+              <button type="button" className="button" onClick={() => setSorting(false)}>
+                {t('list.sortDone')}
+              </button>
+            </>
+          ) : (
+            <>
+              {categories.map((category) => (
+                <CategoryRow key={`${category.id}:${category.name}`} category={category} onDelete={() => setRemove(category)} />
+              ))}
+              <AddCategory />
+              {categories.length > 1 && (
+                <button type="button" className="button" onClick={() => setSorting(true)}>
+                  {t('list.sort')}
+                </button>
+              )}
+            </>
+          )}
         </section>
 
         <section className="card">

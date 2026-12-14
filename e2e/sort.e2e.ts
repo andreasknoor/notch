@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
-import { addCounter, expectAccessible, open } from './helpers'
+import { addCounter, expectAccessible, go, open } from './helpers'
 
 const names = (page: Page) => page.locator('.counter-name')
 
+test.describe('counters', () => {
 test.beforeEach(async ({ page }) => {
   await open(page)
   for (const name of ['Alpha', 'Beta', 'Gamma']) await addCounter(page, name)
@@ -62,4 +63,23 @@ test('picks the row up: it follows the pointer and settles when let go', async (
   await expect(gamma).not.toHaveClass(/dragged/)
   await expect(gamma).toHaveCSS('transform', 'none')
   await expect(names(page)).toHaveText(['Gamma', 'Alpha', 'Beta'])
+})
+})
+
+test('sorts the categories in the settings', async ({ page }) => {
+  await open(page)
+  await go(page, 'Settings')
+  for (const name of ['Sales', 'Support']) {
+    await page.getByLabel('New category').fill(name)
+    await page.getByLabel('New category').press('Enter')
+    await expect(page.getByLabel(`Name of category ${name}`)).toBeVisible()
+  }
+  await page.getByRole('button', { name: 'Sort' }).click()
+  await expectAccessible(page)
+  await page.getByRole('button', { name: 'Move Support up' }).click()
+  await expect(names(page)).toHaveText(['Support', 'Sales'])
+  await page.getByRole('button', { name: 'Done' }).click()
+  await page.reload()
+  await page.getByRole('button', { name: 'Sort' }).click()
+  await expect(names(page)).toHaveText(['Support', 'Sales'])
 })

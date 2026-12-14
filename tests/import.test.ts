@@ -82,6 +82,18 @@ describe('backup import', () => {
   })
 })
 
+describe('sorting categories', () => {
+  it('changes their order and leaves unmoved ones untouched', async () => {
+    const a = await repo.createCategory('a')
+    const b = await repo.createCategory('b')
+    const c = await repo.createCategory('c')
+    const before = (await db.categories.get(a))!.updatedAt
+    await repo.reorderCategories([a, c, b])
+    expect((await db.categories.toArray()).sort((x, y) => x.order - y.order).map((x) => x.name)).toEqual(['a', 'c', 'b'])
+    expect((await db.categories.get(a))!.updatedAt).toBe(before)
+  })
+})
+
 describe('sorting counters', () => {
   const order = async () => (await db.counters.toArray()).sort((a, b) => a.order - b.order).map((c) => c.name)
 

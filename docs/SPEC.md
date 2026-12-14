@@ -68,6 +68,7 @@ type Settings = { lang: 'de' | 'en'; theme: 'system' | 'light' | 'dark'; weekSta
 - Detail: large number, +1, −1, undo, backdate, note for the last count, recent counts, progress towards the goal.
 - Create counters, edit them (name, description, colour, category, step, goal), sort (drag and drop), archive, delete permanently from the archive.
 - Sorting works within a category, by handle or (for keyboard and VoiceOver) by arrow buttons; the category is changed in the counter itself.
+- Categories are sorted the same way in the settings (14 Dec 2026). Their order applies to the list, the insights and the reports, and is synced.
 - The click sound plays only when counting up, is off by default and is stored per device (not synced).
 
 ### Insights

@@ -1,7 +1,5 @@
-/** Sorting within a category: drag the handle, or use the arrow buttons. */
+/** Sorting by hand (counters within a category, and the categories): drag the handle, or use the arrow buttons. */
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import * as repo from '../db/repo'
-import type { Counter } from '../domain/types'
 import { useI18n } from '../i18n'
 import { Icon } from './components'
 
@@ -13,12 +11,15 @@ const moved = (ids: string[], from: number, to: number) => {
 
 /** Distance from the screen edge at which dragging scrolls the page. */
 const EDGE = 90
-/** how far a picked up row may leave its list, so the limit of the category can be felt */
+/** how far a picked up row may leave its list, so the limit can be felt */
 const OVERSHOOT = 10
 
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-export function SortList({ counters }: { counters: Counter[] }) {
+type Item = { id: string; name: string; color: string }
+type Props = { items: Item[]; onReorder: (ids: string[]) => unknown }
+
+export function SortList({ items, onReorder }: Props) {
   const { t } = useI18n()
   const list = useRef<HTMLUListElement>(null)
   /** the new order while dragging, and until the stored one has caught up */
@@ -30,18 +31,18 @@ export function SortList({ counters }: { counters: Counter[] }) {
   /** layout position of every row at the last render, to animate from */
   const places = useRef(new Map<string, number>())
 
-  const stored = counters.map((c) => c.id)
+  const stored = items.map((c) => c.id)
   const storedKey = stored.join()
   useEffect(() => setDraft(undefined), [storedKey])
   useEffect(() => () => stop.current?.(), [])
 
-  const shown = draft ? draft.flatMap((id) => counters.find((c) => c.id === id) ?? []) : counters
+  const shown = draft ? draft.flatMap((id) => items.find((i) => i.id === id) ?? []) : items
   // the next move starts from what is on screen, which may be ahead of what is stored
-  const current = shown.map((c) => c.id)
+  const current = shown.map((i) => i.id)
 
   const save = (order: string[]) => {
     setDraft(order)
-    void repo.reorderCounters(order)
+    void onReorder(order)
   }
 
   /** Keeps the picked up row under the pointer, wherever the list currently has it. */
@@ -123,17 +124,17 @@ export function SortList({ counters }: { counters: Counter[] }) {
 
   return (
     <ul className="sort-list" ref={list}>
-      {shown.map((counter, index) => (
-        <li key={counter.id} data-id={counter.id} className={dragged === counter.id ? 'sort-row dragged' : 'sort-row'} style={{ background: counter.color }}>
-          <span className="drag-handle" aria-hidden="true" onPointerDown={(e) => start(e, counter.id)}>
+      {shown.map((item, index) => (
+        <li key={item.id} data-id={item.id} className={dragged === item.id ? 'sort-row dragged' : 'sort-row'} style={{ background: item.color }}>
+          <span className="drag-handle" aria-hidden="true" onPointerDown={(e) => start(e, item.id)}>
             <Icon name="grip" size={20} />
           </span>
-          <span className="counter-name">{counter.name}</span>
+          <span className="counter-name">{item.name}</span>
           <button
             type="button"
             className="sort-button"
             disabled={index === 0}
-            aria-label={t('list.moveUp', { name: counter.name })}
+            aria-label={t('list.moveUp', { name: item.name })}
             onClick={() => save(moved(current, index, index - 1))}
           >
             <Icon name="up" />
@@ -142,7 +143,7 @@ export function SortList({ counters }: { counters: Counter[] }) {
             type="button"
             className="sort-button"
             disabled={index === shown.length - 1}
-            aria-label={t('list.moveDown', { name: counter.name })}
+            aria-label={t('list.moveDown', { name: item.name })}
             onClick={() => save(moved(current, index, index + 1))}
           >
             <Icon name="down" />

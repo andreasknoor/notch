@@ -99,21 +99,27 @@ export const resetCounter = (id: string, archivedName: string) =>
   })
 
 /**
- * Puts the counters into the given order. They keep their set of order values, so
- * counters outside the list stay where they are, and only moved ones are written.
+ * Puts the records into the given order. They keep their set of order values, so
+ * records outside the list stay where they are, and only moved ones are written.
  */
-export const reorderCounters = (ids: string[]) =>
+const reorder = <T extends Patchable & { order: number }>(
+  entity: 'category' | 'counter',
+  table: { bulkGet(ids: string[]): PromiseLike<(T | undefined)[]>; bulkPut(items: readonly T[]): unknown },
+  ids: string[],
+) =>
   write(async () => {
-    const counters = (await db.counters.bulkGet(ids)).filter((c) => c !== undefined)
-    const slots = counters.map((c) => c.order).sort((a, b) => a - b)
+    const records = (await table.bulkGet(ids)).filter((r) => r !== undefined)
+    const slots = records.map((r) => r.order).sort((a, b) => a - b)
     // two devices may have given out the same number
     for (let i = 1; i < slots.length; i++) slots[i] = Math.max(slots[i]!, slots[i - 1]! + 1)
-    const moved = counters.map((counter, i) => ({ counter, order: slots[i]! })).filter((m) => m.counter.order !== m.order)
+    const moved = records.map((record, i) => ({ record, order: slots[i]! })).filter((m) => m.record.order !== m.order)
     if (!moved.length) return
     const updatedAt = await stamp()
-    const orders = new Map(moved.map((m) => [m.counter.id, m.order]))
-    await savePatched('counter', db.counters, moved.map((m) => m.counter), (c) => ({ order: orders.get(c.id)! }), updatedAt)
+    const orders = new Map(moved.map((m) => [m.record.id, m.order]))
+    await savePatched<T>(entity, table, moved.map((m) => m.record), (r) => ({ order: orders.get(r.id)! }) as Partial<T>, updatedAt)
   })
+
+export const reorderCounters = (ids: string[]) => reorder<Counter>('counter', db.counters, ids)
 
 // Events
 
@@ -187,6 +193,8 @@ export const renameCategory = (id: string, name: string) =>
     const category = await db.categories.get(id)
     if (category) await savePatched('category', db.categories, [category], () => ({ name: name.trim() }), updatedAt)
   })
+
+export const reorderCategories = (ids: string[]) => reorder<Category>('category', db.categories, ids)
 
 /** Counters of a deleted category move to "no category". */
 export const deleteCategory = (category: Category) =>
