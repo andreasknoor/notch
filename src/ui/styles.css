@@ -147,7 +147,7 @@ button:disabled { cursor: default; opacity: 0.45; }
 
 .counter-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .counter.selected { outline: 3px solid var(--strong); outline-offset: 1px; }
-.counter { display: flex; border-radius: 14px; overflow: hidden; color: #fff; }
+.counter { position: relative; display: flex; border-radius: 14px; overflow: hidden; color: #fff; }
 .counter button:focus-visible { outline-color: #fff; outline-offset: -5px; }
 .counter-tap {
   flex: 1;
@@ -205,6 +205,17 @@ button:disabled { cursor: default; opacity: 0.45; }
 .counter-open { width: 48px; flex: none; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.14); }
 .goal { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 500; }
 .goal.center { justify-content: center; }
+/* notches of the running series, in the free strip above the number */
+.tally { position: absolute; top: 3px; right: 62px; display: flex; gap: 6px; pointer-events: none; }
+/* the step chip pushes the number up, so keep the strip free for them */
+.counter-grid:not(.compact) .counter.stepped .counter-tap { padding-top: 22px; }
+.tally svg { width: 14px; height: 16px; overflow: visible; }
+.tally path { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 40; animation: cut 0.22s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes cut { from { stroke-dashoffset: 40; } }
+.reached { display: inline-block; padding: 2px 9px; border-radius: 999px; background: rgba(0, 0, 0, 0.28); font-weight: 700; }
+.swept { position: relative; display: inline-block; overflow: hidden; border-radius: 999px; }
+.sweep { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.38) 50%, transparent 65%); animation: sweep 0.7s ease-out both; }
+@keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 .bar { width: 64px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.35); overflow: hidden; }
 .bar span { display: block; height: 4px; background: #fff; }
 
@@ -505,6 +516,7 @@ tbody th .dot { display: inline-block; width: 8px; height: 8px; border-radius: 4
   .counter-grid .counter { min-height: 132px; }
   .counter-grid .counter-tap { flex-direction: column; align-items: flex-start; padding: 16px; }
   .counter-grid .counter-value { font-size: 56px; }
+  .tally { top: auto; bottom: 34px; right: 64px; }
   .counter-grid .counter-figure { flex-direction: row; align-items: center; gap: 10px; }
   .period-bar { margin-inline: -24px; padding-inline: 24px; }
   .snack { bottom: calc(16px + var(--banner, 0px)); }
@@ -570,7 +582,8 @@ tbody th .dot { display: inline-block; width: 8px; height: 8px; border-radius: 4
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
-  .snack { animation: none; }
+  .snack, .tally path { animation: none; }
+  .sweep { display: none; }
 }
 
 /* legal notice and privacy policy */

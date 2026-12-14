@@ -45,6 +45,10 @@ export function goalProgress(totals: DayTotals, counter: Counter, today: DayKey)
   return { period, target, value, percent: Math.min(100, Math.round((value / target) * 100)) }
 }
 
+/** Whether counting `step` more is what reaches the goal. */
+export const reachesGoal = (goal: { value: number; target: number } | undefined, step: number): boolean =>
+  !!goal && goal.value < goal.target && goal.value + step >= goal.target
+
 /** Newest first by the time the count happened. */
 export const byTimeDesc = (a: CountEvent, b: CountEvent): number =>
   Date.parse(b.at) - Date.parse(a.at) || b.createdAt.localeCompare(a.createdAt)

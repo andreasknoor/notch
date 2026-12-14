@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import * as repo from '../db/repo'
-import { byTimeDesc, dayValue, goalProgress, inView, lastRecorded, periodTotal, VIEWS, type DayTotals, type View } from '../domain/aggregate'
+import { byTimeDesc, dayValue, goalProgress, inView, lastRecorded, periodTotal, reachesGoal, VIEWS, type DayTotals, type View } from '../domain/aggregate'
 import type { Counter, CountEvent } from '../domain/types'
 import { useI18n } from '../i18n'
 import { ConfirmSheet, Icon, Segmented } from './components'
 import { EventSheet } from './EventSheet'
 import { useCount } from './counting'
+import { Reached, useSweep } from './Delight'
 import { goBack, navigate, usePop } from './hooks'
 
 const PAGE = 20
@@ -45,6 +46,7 @@ export function CounterDetail({ counter, events, totals, today, period, onPeriod
   const goal = goalProgress(totals, counter, today)
   const pop = usePop<HTMLDivElement>(value)
   const count = useCount()
+  const sweep = useSweep()
 
   const Root = panel ? 'aside' : 'main'
   const reset = async () => {
@@ -97,10 +99,19 @@ export function CounterDetail({ counter, events, totals, today, period, onPeriod
         </p>
         {goal && (
           <div className="goal center">
-            <span className="bar">
-              <span style={{ width: `${goal.percent}%` }} />
-            </span>
-            {t(`goal.${goal.period}`, { value: goal.value, target: goal.target })}
+            {goal.value >= goal.target ? (
+              <span className="swept">
+                <Reached text={t(`goal.${goal.period}`, { value: goal.value, target: goal.target })} />
+                {sweep.light}
+              </span>
+            ) : (
+              <>
+                <span className="bar">
+                  <span style={{ width: `${goal.percent}%` }} />
+                </span>
+                {t(`goal.${goal.period}`, { value: goal.value, target: goal.target })}
+              </>
+            )}
           </div>
         )}
 
@@ -127,7 +138,10 @@ export function CounterDetail({ counter, events, totals, today, period, onPeriod
           className="big-plus"
           style={{ color: counter.color }}
           aria-label={t('detail.add', { step: counter.step })}
-          onClick={() => count(counter)}
+          onClick={() => {
+            if (reachesGoal(goal, counter.step)) sweep.run()
+            count(counter)
+          }}
         >
           +{num(counter.step)}
         </button>

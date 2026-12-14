@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { TAGLINE } from '../brand'
-import { goalProgress, periodTotal, type DayTotals, VIEWS, type View } from '../domain/aggregate'
+import { goalProgress, periodTotal, reachesGoal, type DayTotals, VIEWS, type View } from '../domain/aggregate'
 import type { Category, Counter } from '../domain/types'
 import { useI18n } from '../i18n'
 import { Icon, Segmented } from './components'
@@ -10,6 +10,7 @@ import { groupByCategory } from './insightsData'
 import * as repo from '../db/repo'
 import { SortList } from './SortList'
 import { useCount } from './counting'
+import { Reached, Tally, useSweep } from './Delight'
 import { UndoBar } from './UndoBar'
 
 /** row height of the counter list, chosen per device in the settings */
@@ -45,9 +46,11 @@ export function CounterList({ categories, counters, totals, today, period, onPer
   const counted = !sorting && taps.length ? counters.find((c) => c.id === recent?.counterId) : undefined
 
   const tap = (counter: Counter) => {
+    const reached = reachesGoal(goalProgress(totals, counter, today), counter.step)
     const id = count(counter)
     setRecent((r) => ({ counterId: counter.id, taps: r?.counterId === counter.id ? [...r.taps, id] : [id] }))
-    setSaid(t('list.counted', { amount: `+${num(counter.step)}`, name: counter.name }))
+    const counted = t('list.counted', { amount: `+${num(counter.step)}`, name: counter.name })
+    setSaid(reached ? `${counted} ${t('goal.reached')}.` : counted)
   }
   const undo = () => {
     const id = taps.at(-1)
@@ -121,6 +124,7 @@ export function CounterList({ categories, counters, totals, today, period, onPer
                       <CounterRow
                         key={counter.id}
                         {...{ counter, totals, today, period, selected, compact }}
+                        taps={counted?.id === counter.id ? taps.length : 0}
                         onTap={() => tap(counter)}
                         // the detail view has its own undo
                         onOpen={() => setRecent(undefined)}
@@ -171,13 +175,15 @@ function PeriodBar({ period, onPeriod }: Pick<Props, 'period' | 'onPeriod'>) {
   )
 }
 
-type RowProps = { counter: Counter; compact: boolean; onTap: () => void; onOpen: () => void } & Pick<Props, 'totals' | 'today' | 'period' | 'selected'>
+type RowProps = { counter: Counter; compact: boolean; taps: number; onTap: () => void; onOpen: () => void } & Pick<Props, 'totals' | 'today' | 'period' | 'selected'>
 
-function CounterRow({ counter, totals, today, period, selected, compact, onTap, onOpen }: RowProps) {
+function CounterRow({ counter, totals, today, period, selected, compact, taps, onTap, onOpen }: RowProps) {
   const { t, num } = useI18n()
   const value = periodTotal(totals, counter.id, period, today)
   const goal = goalProgress(totals, counter, today)
   const pop = usePop<HTMLSpanElement>(value)
+  const sweep = useSweep()
+  const reached = !!goal && goal.value >= goal.target
   // the compact row has no room for the description
   const about = compact ? '' : counter.description
   const number = (
@@ -187,13 +193,16 @@ function CounterRow({ counter, totals, today, period, selected, compact, onTap, 
   )
   const step = counter.step > 1 && <span className="counter-step">+{num(counter.step)}</span>
   return (
-    <div className={selected === counter.id ? 'counter selected' : 'counter'} style={{ background: counter.color }}>
+    <div className={['counter', step && 'stepped', selected === counter.id && 'selected'].filter(Boolean).join(' ')} style={{ background: counter.color }}>
       <button
         type="button"
         className="counter-tap"
         aria-label={t('list.add', { name: counter.name, step: counter.step, value })}
         aria-describedby={about ? `about-${counter.id}` : undefined}
-        onClick={onTap}
+        onClick={() => {
+          if (reachesGoal(goal, counter.step)) sweep.run()
+          onTap()
+        }}
       >
         {compact ? (
           <>
@@ -204,7 +213,11 @@ function CounterRow({ counter, totals, today, period, selected, compact, onTap, 
                   {step}
                   {goal && (
                     <span className="counter-goal">
-                      {t(`goal.short.${goal.period}`, { value: goal.value, target: goal.target })}
+                      {reached ? (
+                        <Reached text={t(`goal.short.${goal.period}`, { value: goal.value, target: goal.target })} />
+                      ) : (
+                        t(`goal.short.${goal.period}`, { value: goal.value, target: goal.target })
+                      )}
                     </span>
                   )}
                 </span>
@@ -224,10 +237,16 @@ function CounterRow({ counter, totals, today, period, selected, compact, onTap, 
               )}
               {goal && (
                 <span className="goal">
-                  <span className="bar">
-                    <span style={{ width: `${goal.percent}%` }} />
-                  </span>
-                  {t(`goal.${goal.period}`, { value: goal.value, target: goal.target })}
+                  {reached ? (
+                    <Reached text={t(`goal.${goal.period}`, { value: goal.value, target: goal.target })} />
+                  ) : (
+                    <>
+                      <span className="bar">
+                        <span style={{ width: `${goal.percent}%` }} />
+                      </span>
+                      {t(`goal.${goal.period}`, { value: goal.value, target: goal.target })}
+                    </>
+                  )}
                 </span>
               )}
             </span>
@@ -251,6 +270,9 @@ function CounterRow({ counter, totals, today, period, selected, compact, onTap, 
       >
         <Icon name="right" />
       </button>
+      {/* the compact row has no room for them */}
+      {!compact && <Tally taps={taps} />}
+      {sweep.light}
     </div>
   )
 }

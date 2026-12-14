@@ -349,5 +349,6 @@
   "settings.tab.sync": "Sync & data",
   "settings.tab.counters": "Counters",
   "settings.tab.app": "App",
-  "settings.keyUnsaved": "Key not stored yet"
+  "settings.keyUnsaved": "Key not stored yet",
+  "goal.reached": "Goal reached"
 }

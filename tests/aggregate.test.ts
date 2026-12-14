@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayTotals, dayValue, goalProgress, lastRecorded, periodTotal } from '../src/domain/aggregate'
+import { dayTotals, dayValue, goalProgress, lastRecorded, periodTotal, reachesGoal } from '../src/domain/aggregate'
 import type { Counter, CountEvent } from '../src/domain/types'
 
 let n = 0
@@ -42,6 +42,14 @@ describe('aggregation', () => {
     const counter = { id: 'a', goal: { period: 'week', target: 2 } } as Counter
     expect(goalProgress(totals, counter, '2026-12-08')).toEqual({ period: 'week', target: 2, value: 3, percent: 100 })
     expect(goalProgress(totals, { id: 'a' } as Counter, '2026-12-08')).toBeUndefined()
+  })
+
+  it('knows which tap reaches a goal', () => {
+    expect(reachesGoal({ value: 4, target: 5 }, 1)).toBe(true)
+    expect(reachesGoal({ value: 3, target: 5 }, 1)).toBe(false)
+    expect(reachesGoal({ value: 1, target: 5 }, 10)).toBe(true)
+    expect(reachesGoal({ value: 5, target: 5 }, 1)).toBe(false)
+    expect(reachesGoal(undefined, 1)).toBe(false)
   })
 
   it('treats the most recently recorded count as the last one, even if backdated', () => {
