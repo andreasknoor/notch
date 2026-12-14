@@ -5,7 +5,15 @@ import { useI18n } from '../i18n'
 export function ScrollEnd({ label, signature, children }: { label: string; signature: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (ref.current) ref.current.scrollLeft = ref.current.scrollWidth
+    const box = ref.current
+    if (!box) return
+    const toEnd = () => (box.scrollLeft = box.scrollWidth)
+    toEnd()
+    // the content can grow afterwards without new periods: a late font, another filter
+    const observer = new ResizeObserver(toEnd)
+    observer.observe(box)
+    if (box.firstElementChild) observer.observe(box.firstElementChild)
+    return () => observer.disconnect()
   }, [signature])
   return (
     <div ref={ref} className="scroll" tabIndex={0} role="group" aria-label={label}>

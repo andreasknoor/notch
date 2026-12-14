@@ -425,7 +425,7 @@ th, td { padding: 9px 6px; text-align: right; font-weight: 400; white-space: now
 thead th { color: var(--muted); font-weight: 500; }
 th:first-child { text-align: left; }
 /* counter names stay visible while the periods scroll */
-th:first-child { position: sticky; left: 0; background: var(--surface); white-space: normal; min-width: 142px; max-width: 220px; }
+th:first-child { position: sticky; left: 0; background: var(--surface); white-space: normal; min-width: 142px; max-width: 220px; overflow-wrap: anywhere; hyphens: auto; }
 abbr { text-decoration: none; }
 /* a sticky cell would shift the row borders on paper */
 .paper th:first-child { position: static; max-width: none; }
