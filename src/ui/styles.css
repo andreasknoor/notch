@@ -64,7 +64,7 @@ button:disabled { cursor: default; opacity: 0.45; }
 .screen {
   max-width: 560px;
   margin: 0 auto;
-  padding: 16px 12px calc(env(safe-area-inset-bottom) + 96px);
+  padding: 16px 12px calc(env(safe-area-inset-bottom) + 96px + var(--banner, 0px));
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -170,7 +170,7 @@ button:disabled { cursor: default; opacity: 0.45; }
 .counter-step { font-size: 12px; font-weight: 700; line-height: 1.5; padding: 2px 8px; border-radius: 999px; background: rgba(0, 0, 0, 0.22); }
 /* focus and scrolling must not end up below the sticky bars */
 .counter-tap { scroll-margin: calc(var(--appbar) + 68px) 0 150px; }
-.screen.with-snack { padding-bottom: calc(env(safe-area-inset-bottom) + 150px); }
+.screen.with-snack { padding-bottom: calc(env(safe-area-inset-bottom) + 150px + var(--banner, 0px)); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .snack {
@@ -198,7 +198,7 @@ button:disabled { cursor: default; opacity: 0.45; }
 .snack button { flex: none; min-width: 44px; min-height: 44px; padding: 0 14px; border-radius: 10px; font-weight: 700; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .snack button:focus-visible { outline-color: var(--on-strong); outline-offset: -4px; }
 /* keep clear of an update or error banner */
-body:has(.banner) .snack { bottom: calc(env(safe-area-inset-bottom) + 210px); }
+.snack { bottom: calc(env(safe-area-inset-bottom) + 72px + var(--banner, 0px)); }
 .counter-open { width: 48px; flex: none; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.14); }
 .goal { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 500; }
 .goal.center { justify-content: center; }
@@ -206,7 +206,7 @@ body:has(.banner) .snack { bottom: calc(env(safe-area-inset-bottom) + 210px); }
 .bar span { display: block; height: 4px; background: #fff; }
 
 /* Detail: darkened (not lightened) surfaces keep white text at AA contrast. */
-.detail { min-height: calc(100dvh - var(--appbar)); padding: 0 16px calc(env(safe-area-inset-bottom) + 16px); }
+.detail { min-height: calc(100dvh - var(--appbar)); padding: 0 16px calc(env(safe-area-inset-bottom) + 16px + var(--banner, 0px)); }
 .detail-inner { max-width: 528px; margin: 0 auto; display: flex; flex-direction: column; }
 .detail :focus-visible { outline-color: #fff; }
 .detail-head { display: flex; align-items: center; gap: 8px; padding: 16px 0 8px; }
@@ -265,6 +265,7 @@ body:has(.banner) .snack { bottom: calc(env(safe-area-inset-bottom) + 210px); }
   background: var(--surface);
   color: var(--text);
 }
+::placeholder { color: var(--muted); opacity: 1; }
 fieldset { border: 0; margin: 0; padding: 0; }
 legend { font-size: 13px; color: var(--muted); padding: 0 0 6px; }
 .swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
@@ -477,7 +478,7 @@ tbody th .dot { display: inline-block; width: 8px; height: 8px; border-radius: 4
   .nav button[aria-current='page'] { background: var(--faint); }
   .nav-new { display: inline-flex; align-items: center; gap: 8px; }
   .phone-only { display: none; }
-  .screen { padding: 24px 24px 40px; }
+  .screen { padding: 24px 24px calc(40px + var(--banner, 0px)); }
   .screen.full { max-width: 1680px; width: 100%; gap: 20px; }
   .screen.report { max-width: 880px; }
   .segmented { align-self: flex-start; }
@@ -488,8 +489,7 @@ tbody th .dot { display: inline-block; width: 8px; height: 8px; border-radius: 4
   .counter-grid .counter-value { font-size: 56px; }
   .counter-grid .counter-figure { flex-direction: row; align-items: center; gap: 10px; }
   .period-bar { margin-inline: -24px; padding-inline: 24px; }
-  .snack { bottom: 16px; }
-  body:has(.banner) .snack { bottom: 150px; }
+  .snack { bottom: calc(16px + var(--banner, 0px)); }
   .counter-grid.compact { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
   .hint { text-align: left; }
   .kpis { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }

@@ -110,6 +110,7 @@ function Connected({ sync, pending, revealKey, log, counters }: Props & { sync: 
   const [message, setMessage] = useState('')
   const [sheet, setSheet] = useState<'renew' | 'end'>()
   const [deleteData, setDeleteData] = useState(false)
+  const [failed, setFailed] = useState('')
   const gone = sync.error === 'gone'
   const link = connectLink(location.origin, sync.key)
   const keyBox = useRef<HTMLDivElement>(null)
@@ -128,18 +129,30 @@ function Connected({ sync, pending, revealKey, log, counters }: Props & { sync: 
     requestAnimationFrame(() => keyBox.current?.scrollIntoView({ block: 'center' }))
   }, [revealKey])
 
+  // every opening starts fresh: deleting the server data must be chosen each time
+  const closeSheet = () => {
+    setSheet(undefined)
+    setDeleteData(false)
+    setFailed('')
+  }
+
   /** Runs an account action and shows what went wrong, if anything. */
   async function perform(action: () => Promise<void>, success = '') {
     setBusy(true)
     setMessage('')
+    setFailed('')
     try {
       await action()
       setMessage(success)
-      setSheet(undefined)
+      closeSheet()
     } catch (error) {
       if (!(error instanceof SyncFailure)) throw error
-      setMessage(t(`sync.error.${error.code}`))
-      setSheet(undefined)
+      // In a sheet the action did not happen: say so there, not that it will be caught up.
+      if (sheet) {
+        const cause =
+          error.code === 'offline' ? t('sync.failed.offline') : error.code === 'server' ? t('sync.failed.server') : t(`sync.error.${error.code}`)
+        setFailed(`${t(`sync.failed.${sheet}`)} ${cause}`)
+      } else setMessage(t(`sync.error.${error.code}`))
     } finally {
       setBusy(false)
     }
@@ -218,20 +231,30 @@ function Connected({ sync, pending, revealKey, log, counters }: Props & { sync: 
       )}
 
       {sheet === 'renew' && (
-        <Sheet title={t('sync.renew')} onClose={() => setSheet(undefined)}>
+        <Sheet title={t('sync.renew')} onClose={closeSheet}>
           <p>{t('sync.renewText')}</p>
+          {failed && (
+            <p className="error" role="alert">
+              {failed}
+            </p>
+          )}
           <button type="button" className="button primary" disabled={busy} onClick={() => void perform(renewKey, t('sync.renewed'))}>
             {busy ? t('sync.busy') : t('sync.renew')}
           </button>
         </Sheet>
       )}
       {sheet === 'end' && (
-        <Sheet title={t('sync.end')} onClose={() => setSheet(undefined)}>
+        <Sheet title={t('sync.end')} onClose={closeSheet}>
           <p>{t('sync.endText')}</p>
           <label className="check">
             <input type="checkbox" checked={deleteData} onChange={(e) => setDeleteData(e.target.checked)} />
             {t('sync.endDelete')}
           </label>
+          {failed && (
+            <p className="error" role="alert">
+              {failed}
+            </p>
+          )}
           <button type="button" className="button danger" disabled={busy} onClick={() => void perform(() => disconnect(deleteData))}>
             {busy ? t('sync.busy') : t('sync.end')}
           </button>

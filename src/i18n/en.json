@@ -337,5 +337,9 @@
   "insights.bars.year": "Bars: years.",
   "kpi.average.year": "Average per year",
   "kpi.without.year": "without this year",
-  "kpi.best.year": "Best year"
+  "kpi.best.year": "Best year",
+  "sync.failed.renew": "The key was not renewed. The old key still works.",
+  "sync.failed.end": "Sync is still on and nothing was deleted.",
+  "sync.failed.offline": "No connection.",
+  "sync.failed.server": "The sync server did not answer properly."
 }
