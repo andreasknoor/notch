@@ -65,6 +65,8 @@ type Settings = { lang: 'de' | 'en'; theme: 'system' | 'light' | 'dark'; weekSta
 - **One tap on a counter = +step.** A separate arrow opens the detail view.
 - Switch for the number shown: total / today / week / month, in the list and in the detail view. Every start of the app shows the total (8 Dec 2026). After backdating to a day outside the shown period, the detail view says so.
 - Brief visual feedback (animation), optionally a click sound. Vibration is not reliable on the iPhone.
+- After a tap on the list a bar offers undo for 6 seconds. Further taps on the same counter add up in it; each undo takes back one tap, the last one (14 Dec 2026).
+- The period switch stays in view while the list scrolls. A step above 1 is shown on the counter, and the compact list names the goal's period (14 Dec 2026).
 - Detail: large number, +1, −1, undo, backdate, note for the last count, recent counts, progress towards the goal.
 - Create counters, edit them (name, description, colour, category, step, goal), sort (drag and drop), archive, delete permanently from the archive.
 - Sorting works within a category, by handle or (for keyboard and VoiceOver) by arrow buttons; the category is changed in the counter itself.

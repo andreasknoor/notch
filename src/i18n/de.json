@@ -301,5 +301,11 @@
   "synclog.skipped": "Übersprungen: {count} fehlerhafte Datensätze vom Server",
   "synclog.older": "Ältere Abgleiche ({count})",
   "synclog.deletedCounter": "Gelöschter Zähler",
-  "synclog.unknownCounter": "Unbekannter Zähler"
+  "synclog.unknownCounter": "Unbekannter Zähler",
+  "goal.short.day": "{value}/{target} heute",
+  "goal.short.week": "{value}/{target} Woche",
+  "goal.short.month": "{value}/{target} Monat",
+  "list.counted": "{amount} {name}",
+  "list.undoTap": "{amount} bei {name} rückgängig",
+  "list.undone": "{name}: {amount} zurückgenommen"
 }

@@ -39,6 +39,7 @@ export function App({ linkKey }: { linkKey: string | null }) {
   const allEvents = useLiveQuery(loadEvents)
   const data = useMemo(() => (core && allEvents ? { ...core, events: allEvents } : undefined), [core, allEvents])
   const events = useMemo(() => allEvents?.filter((e) => !e.deleted) ?? [], [allEvents])
+  const removed = useMemo(() => new Set(allEvents?.filter((e) => e.deleted).map((e) => e.id)), [allEvents])
   const [connectKey, setConnectKey] = useState(linkKey)
   const route = useRoute()
   const today = useToday()
@@ -85,7 +86,7 @@ export function App({ linkKey }: { linkKey: string | null }) {
   const counter = page === 'counter' ? counters.find((c) => c.id === id) : undefined
   // archived counters keep their history in insights and reports
   const history = { categories, counters: existing, totals, today }
-  const list = { categories, counters, totals, today, period, onPeriod: setPeriod }
+  const list = { categories, counters, totals, today, period, onPeriod: setPeriod, removed }
 
   let screen
   let section: '' | 'stats' | 'settings' = ''

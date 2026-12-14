@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { TAGLINE } from '../brand'
 import { goalProgress, periodTotal, type DayTotals, VIEWS, type View } from '../domain/aggregate'
 import type { Category, Counter } from '../domain/types'
@@ -10,6 +10,7 @@ import { groupByCategory } from './insightsData'
 import * as repo from '../db/repo'
 import { SortList } from './SortList'
 import { useCount } from './counting'
+import { UndoBar } from './UndoBar'
 
 /** row height of the counter list, chosen per device in the settings */
 export type ListView = 'normal' | 'compact'
@@ -23,9 +24,11 @@ type Props = {
   onPeriod: (period: View) => void
   /** counter whose detail panel is open beside the list */
   selected?: string
+  /** ids of deleted counts, so that a tap undone elsewhere is not offered again */
+  removed: ReadonlySet<string>
 }
 
-export function CounterList({ categories, counters, totals, today, period, onPeriod, selected }: Props) {
+export function CounterList({ categories, counters, totals, today, period, onPeriod, selected, removed }: Props) {
   const { t, num } = useI18n()
   const [collapsed, setCollapsed] = useStored<string[]>('collapsed', [])
 
@@ -35,8 +38,27 @@ export function CounterList({ categories, counters, totals, today, period, onPer
   const compact = view === 'compact'
   const sortable = groups.some((g) => g.counters.length > 1)
 
+  const count = useCount()
+  const [recent, setRecent] = useState<{ counterId: string; taps: string[] }>()
+  const [said, setSaid] = useState('')
+  const taps = recent?.taps.filter((id) => !removed.has(id)) ?? []
+  const counted = !sorting && taps.length ? counters.find((c) => c.id === recent?.counterId) : undefined
+
+  const tap = (counter: Counter) => {
+    const id = count(counter)
+    setRecent((r) => ({ counterId: counter.id, taps: r?.counterId === counter.id ? [...r.taps, id] : [id] }))
+    setSaid(t('list.counted', { amount: `+${num(counter.step)}`, name: counter.name }))
+  }
+  const undo = () => {
+    const id = taps.at(-1)
+    if (!id || !counted) return
+    void repo.deleteEvent(id)
+    setRecent({ counterId: counted.id, taps: taps.slice(0, -1) })
+    setSaid(t('list.undone', { amount: num(counted.step), name: counted.name }))
+  }
+
   return (
-    <main className="screen full">
+    <main className={counted ? 'screen full with-snack' : 'screen full'}>
       <header className="screen-head">
         <h1>{t('list.title')}</h1>
         {sortable && (
@@ -73,12 +95,7 @@ export function CounterList({ categories, counters, totals, today, period, onPer
         </>
       ) : (
         <>
-          <Segmented
-            label={t('list.period')}
-            value={period}
-            onChange={onPeriod}
-            options={VIEWS.map((p) => ({ value: p, label: t(`period.${p}`) }))}
-          />
+          <PeriodBar period={period} onPeriod={onPeriod} />
           {groups.map((group) => {
             const open = !collapsed.includes(group.id)
             const sum = group.counters.reduce((s, c) => s + periodTotal(totals, c.id, period, today), 0)
@@ -101,7 +118,13 @@ export function CounterList({ categories, counters, totals, today, period, onPer
                 {open && (
                   <div className={compact ? 'counter-grid compact' : 'counter-grid'}>
                     {group.counters.map((counter) => (
-                      <CounterRow key={counter.id} {...{ counter, totals, today, period, selected, compact }} />
+                      <CounterRow
+                        key={counter.id}
+                        {...{ counter, totals, today, period, selected, compact }}
+                        onTap={() => tap(counter)}
+                        // the detail view has its own undo
+                        onOpen={() => setRecent(undefined)}
+                      />
                     ))}
                   </div>
                 )}
@@ -111,18 +134,50 @@ export function CounterList({ categories, counters, totals, today, period, onPer
           <p className="hint">{t('list.tapHint')}</p>
         </>
       )}
+
+      <p className="visually-hidden" role="status">
+        {said}
+      </p>
+      {counted && <UndoBar counter={counted} taps={taps} onUndo={undo} onDone={() => setRecent(undefined)} />}
     </main>
   )
 }
 
-type RowProps = { counter: Counter; compact: boolean } & Pick<Props, 'totals' | 'today' | 'period' | 'selected'>
+/** The period switch stays in view: the numbers below mean nothing without it. */
+function PeriodBar({ period, onPeriod }: Pick<Props, 'period' | 'onPeriod'>) {
+  const { t } = useI18n()
+  const bar = useRef<HTMLDivElement>(null)
+  const [stuck, setStuck] = useState(false)
 
-function CounterRow({ counter, totals, today, period, selected, compact }: RowProps) {
+  useEffect(() => {
+    const check = () => {
+      const header = document.querySelector('.appbar')?.getBoundingClientRect().bottom ?? 0
+      setStuck(window.scrollY > 0 && (bar.current?.getBoundingClientRect().top ?? Infinity) <= header + 1)
+    }
+    check()
+    window.addEventListener('scroll', check, { passive: true })
+    return () => window.removeEventListener('scroll', check)
+  }, [])
+
+  return (
+    <div ref={bar} className={stuck ? 'period-bar stuck' : 'period-bar'}>
+      <Segmented
+        label={t('list.period')}
+        value={period}
+        onChange={onPeriod}
+        options={VIEWS.map((p) => ({ value: p, label: t(`period.${p}`) }))}
+      />
+    </div>
+  )
+}
+
+type RowProps = { counter: Counter; compact: boolean; onTap: () => void; onOpen: () => void } & Pick<Props, 'totals' | 'today' | 'period' | 'selected'>
+
+function CounterRow({ counter, totals, today, period, selected, compact, onTap, onOpen }: RowProps) {
   const { t, num } = useI18n()
   const value = periodTotal(totals, counter.id, period, today)
   const goal = goalProgress(totals, counter, today)
   const pop = usePop<HTMLSpanElement>(value)
-  const count = useCount()
   // the compact row has no room for the description
   const about = compact ? '' : counter.description
   const number = (
@@ -130,6 +185,7 @@ function CounterRow({ counter, totals, today, period, selected, compact }: RowPr
       {num(value)}
     </span>
   )
+  const step = counter.step > 1 && <span className="counter-step">+{num(counter.step)}</span>
   return (
     <div className={selected === counter.id ? 'counter selected' : 'counter'} style={{ background: counter.color }}>
       <button
@@ -137,15 +193,20 @@ function CounterRow({ counter, totals, today, period, selected, compact }: RowPr
         className="counter-tap"
         aria-label={t('list.add', { name: counter.name, step: counter.step, value })}
         aria-describedby={about ? `about-${counter.id}` : undefined}
-        onClick={() => count(counter)}
+        onClick={onTap}
       >
         {compact ? (
           <>
             <span className="counter-name">{counter.name}</span>
             <span className="counter-figures">
-              {goal && (
-                <span className="counter-goal">
-                  {num(goal.value)}/{num(goal.target)}
+              {(step || goal) && (
+                <span className="counter-meta">
+                  {step}
+                  {goal && (
+                    <span className="counter-goal">
+                      {t(`goal.short.${goal.period}`, { value: goal.value, target: goal.target })}
+                    </span>
+                  )}
                 </span>
               )}
               {number}
@@ -170,7 +231,10 @@ function CounterRow({ counter, totals, today, period, selected, compact }: RowPr
                 </span>
               )}
             </span>
-            {number}
+            <span className="counter-figure">
+              {number}
+              {step}
+            </span>
           </>
         )}
       </button>
@@ -180,7 +244,10 @@ function CounterRow({ counter, totals, today, period, selected, compact }: RowPr
         aria-label={t('list.details', { name: counter.name })}
         aria-current={selected === counter.id ? 'true' : undefined}
         // switching between counters must not pile up history entries
-        onClick={() => navigate(`counter/${counter.id}`, selected !== undefined)}
+        onClick={() => {
+          onOpen()
+          navigate(`counter/${counter.id}`, selected !== undefined)
+        }}
       >
         <Icon name="right" />
       </button>

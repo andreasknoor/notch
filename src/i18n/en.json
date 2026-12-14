@@ -301,5 +301,11 @@
   "synclog.skipped": "Skipped: {count} broken records from the server",
   "synclog.older": "Older syncs ({count})",
   "synclog.deletedCounter": "Deleted counter",
-  "synclog.unknownCounter": "Unknown counter"
+  "synclog.unknownCounter": "Unknown counter",
+  "goal.short.day": "{value}/{target} today",
+  "goal.short.week": "{value}/{target} week",
+  "goal.short.month": "{value}/{target} month",
+  "list.counted": "{amount} {name}",
+  "list.undoTap": "Undo {amount} for {name}",
+  "list.undone": "{name}: {amount} taken back"
 }

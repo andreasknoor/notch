@@ -8,7 +8,8 @@ import { toLocalIso } from '../domain/time'
 import type { Counter, CountEvent } from '../domain/types'
 import { playClick } from './sound'
 
-export const CountContext = createContext<(counter: Counter) => void>(() => undefined)
+/** Counts one step and returns the id of the new record, so that this very tap can be undone. */
+export const CountContext = createContext<(counter: Counter) => string>(() => '')
 
 export const useCount = () => useContext(CountContext)
 
@@ -35,6 +36,7 @@ export function useCounting(stored: CountEvent[] | undefined) {
       setTaps((current) => current.filter((t) => t.id !== id))
       throw error
     })
+    return id
   }
 
   // a record can be stored a moment before the effect above has run

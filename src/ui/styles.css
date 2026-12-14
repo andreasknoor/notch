@@ -115,6 +115,8 @@ button:disabled { cursor: default; opacity: 0.45; }
 .button-row .button { flex: 1 1 140px; }
 
 /* Counter list */
+.period-bar { position: sticky; top: var(--appbar); z-index: 2; display: flex; flex-direction: column; margin: -6px -12px; padding: 6px 12px; background: var(--bg); border-bottom: 1px solid transparent; }
+.period-bar.stuck { border-bottom-color: var(--border); }
 .group { display: flex; flex-direction: column; gap: 6px; }
 .group-head {
   display: flex;
@@ -167,6 +169,39 @@ button:disabled { cursor: default; opacity: 0.45; }
 .counter-about { font-size: 12px; font-weight: 400; line-height: 1.35; overflow-wrap: anywhere; }
 .counter-info .counter-about { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: -4px; }
 .counter-value { font-size: 44px; font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; }
+.counter-figure { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: 4px; }
+.counter-step { font-size: 12px; font-weight: 700; line-height: 1.5; padding: 2px 8px; border-radius: 999px; background: rgba(0, 0, 0, 0.22); }
+/* focus and scrolling must not end up below the sticky bars */
+.counter-tap { scroll-margin: calc(var(--appbar) + 68px) 0 150px; }
+.screen.with-snack { padding-bottom: calc(env(safe-area-inset-bottom) + 150px); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.snack {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(env(safe-area-inset-bottom) + 72px);
+  max-width: 536px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 6px 14px;
+  border-radius: 14px;
+  background: var(--strong);
+  color: var(--on-strong);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  font-size: 14px;
+  animation: snack-in 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes snack-in { from { transform: translateY(12px); opacity: 0; } }
+.snack-dot { flex: none; width: 12px; height: 12px; border-radius: 6px; box-shadow: 0 0 0 2px var(--on-strong); }
+.snack b { flex: none; font-variant-numeric: tabular-nums; }
+.snack-name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.snack button { flex: none; min-width: 44px; min-height: 44px; padding: 0 14px; border-radius: 10px; font-weight: 700; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.snack button:focus-visible { outline-color: var(--on-strong); outline-offset: -4px; }
+/* keep clear of an update or error banner */
+body:has(.banner) .snack { bottom: calc(env(safe-area-inset-bottom) + 210px); }
 .counter-open { width: 48px; flex: none; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.14); }
 .goal { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 500; }
 .goal.center { justify-content: center; }
@@ -446,6 +481,10 @@ tbody th .dot { display: inline-block; width: 8px; height: 8px; border-radius: 4
   .counter-grid .counter { min-height: 132px; }
   .counter-grid .counter-tap { flex-direction: column; align-items: flex-start; padding: 16px; }
   .counter-grid .counter-value { font-size: 56px; }
+  .counter-grid .counter-figure { flex-direction: row; align-items: center; gap: 10px; }
+  .period-bar { margin-inline: -24px; padding-inline: 24px; }
+  .snack { bottom: 16px; }
+  body:has(.banner) .snack { bottom: 150px; }
   .counter-grid.compact { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
   .hint { text-align: left; }
   .kpis { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
@@ -481,8 +520,10 @@ tbody th .dot { display: inline-block; width: 8px; height: 8px; border-radius: 4
 .counter-grid.compact .counter-tap { position: relative; flex-direction: row; align-items: center; min-height: 48px; padding: 6px 12px 6px 14px; }
 .counter-grid.compact .counter-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 15px; }
 .counter-grid.compact .counter-open { width: 44px; }
-.counter-figures { display: flex; flex: none; align-items: baseline; gap: 10px; }
+.counter-figures { display: flex; flex: none; align-items: center; gap: 10px; }
+.counter-meta { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.3; }
 .counter-goal { font-size: 12px; font-weight: 500; }
+.counter-grid.compact .counter-step { font-size: 11px; line-height: 1.45; padding: 0 6px; }
 .counter-grid.compact .counter-value { font-size: 24px; font-weight: 500; }
 .counter-line { position: absolute; left: 0; bottom: 0; height: 3px; background: #fff; }
 
@@ -500,6 +541,7 @@ tbody th .dot { display: inline-block; width: 8px; height: 8px; border-radius: 4
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
+  .snack { animation: none; }
 }
 
 /* legal notice and privacy policy */
