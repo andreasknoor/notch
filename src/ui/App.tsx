@@ -119,7 +119,7 @@ export function App({ linkKey }: { linkKey: string | null }) {
     screen = <LegalScreen page={page} />
   } else if (page === 'settings') {
     section = 'settings'
-    const sync = { sync: data.sync, pending: data.pending, revealKey: id === 'key', log: data.syncLog }
+    const sync = { sync: data.sync, pending: data.pending, log: data.syncLog }
     screen = <SettingsScreen data={data} settings={settings} {...sync} />
   } else {
     screen = <CounterList {...list} />
@@ -130,7 +130,7 @@ export function App({ linkKey }: { linkKey: string | null }) {
       <CountContext.Provider value={count}>
         <AppBar current={section} hideTabsOnPhone={fullscreen} />
         <Suspense>{screen}</Suspense>
-        <Banners sync={data.sync} />
+        <Banners />
         {connectKey && <ConnectSheet syncKey={connectKey} sync={data.sync} fromLink onClose={() => setConnectKey(null)} />}
       </CountContext.Provider>
     </I18nContext.Provider>

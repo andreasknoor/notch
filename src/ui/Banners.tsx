@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { useI18n } from '../i18n'
-import { patchSyncState, type SyncState } from '../sync/engine'
-import { navigate } from './hooks'
 
 /** A notice above the content. Screens keep its height free at their end, so it covers nothing for good. */
 function Banner({ role, children }: { role: 'alert' | 'status'; children: ReactNode }) {
@@ -23,7 +21,7 @@ function Banner({ role, children }: { role: 'alert' | 'status'; children: ReactN
   )
 }
 
-export function Banners({ sync }: { sync?: SyncState }) {
+export function Banners() {
   const { t } = useI18n()
   const {
     needRefresh: [needRefresh, setNeedRefresh],
@@ -52,21 +50,7 @@ export function Banners({ sync }: { sync?: SyncState }) {
       </Banner>
     )
   }
-  if (!needRefresh) {
-    // once, after turning sync on or renewing the key
-    if (!sync || sync.keySaved !== false || !sync.lastSyncAt) return null
-    return (
-      <Banner role="status">
-        <span>{t('reminder.text')}</span>
-        <button type="button" className="button" onClick={() => navigate('settings/key')}>
-          {t('reminder.show')}
-        </button>
-        <button type="button" className="button primary" onClick={() => void patchSyncState({ keySaved: true })}>
-          {t('reminder.done')}
-        </button>
-      </Banner>
-    )
-  }
+  if (!needRefresh) return null
   return (
     <Banner role="status">
       <span>{t('update.text')}</span>

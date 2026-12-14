@@ -24,9 +24,9 @@ const CATEGORY_ROW_COLOR = '#475569'
 
 export type RawData = { categories: Category[]; counters: Counter[]; events: CountEvent[] }
 
-type Props = { data: RawData; settings: Settings; sync?: SyncState; pending: number; revealKey: boolean; log: SyncLogEntry[] }
+type Props = { data: RawData; settings: Settings; sync?: SyncState; pending: number; log: SyncLogEntry[] }
 
-export function SettingsScreen({ data, settings, sync, pending, revealKey, log }: Props) {
+export function SettingsScreen({ data, settings, sync, pending, log }: Props) {
   const { t, lang } = useI18n()
   const categories = data.categories.filter((c) => !c.deleted).sort((a, b) => a.order - b.order)
   const archived = data.counters.filter((c) => c.archived && !c.deleted)
@@ -67,46 +67,7 @@ export function SettingsScreen({ data, settings, sync, pending, revealKey, log }
       </header>
 
       <div className="cards">
-        <SyncCard sync={sync} pending={pending} revealKey={revealKey} log={log} counters={data.counters} />
-
-        <section className="card">
-          <h2>{t('settings.language')}</h2>
-          <Segmented
-            label={t('settings.language')}
-            value={lang}
-            onChange={(value) => void repo.saveSettings({ lang: value })}
-            options={[
-              { value: 'de', label: 'Deutsch' },
-              { value: 'en', label: 'English' },
-            ]}
-          />
-          <h2>{t('settings.theme')}</h2>
-          <Segmented
-            label={t('settings.theme')}
-            value={settings.theme}
-            onChange={(theme) => void repo.saveSettings({ theme })}
-            options={(['system', 'light', 'dark'] as const).map((v) => ({ value: v, label: t(`theme.${v}`) }))}
-          />
-          <h2>{t('settings.view')}</h2>
-          <Segmented
-            label={t('settings.view')}
-            value={view}
-            onChange={setView}
-            options={(['normal', 'compact'] as const).map((v) => ({ value: v, label: t(`view.${v}`) }))}
-          />
-          <p className="muted">{t('view.hint')}</p>
-          <h2>{t('settings.sound')}</h2>
-          <Segmented
-            label={t('settings.sound')}
-            value={sound ? 'on' : 'off'}
-            onChange={(value) => {
-              setSound(value === 'on')
-              playClick()
-            }}
-            options={(['off', 'on'] as const).map((v) => ({ value: v, label: t(`sound.${v}`) }))}
-          />
-          <p className="muted">{t('sound.hint')}</p>
-        </section>
+        <SyncCard sync={sync} pending={pending} log={log} counters={data.counters} />
 
         <section className="card">
           <h2>{t('settings.categories')}</h2>
@@ -138,16 +99,70 @@ export function SettingsScreen({ data, settings, sync, pending, revealKey, log }
           {archived.length === 0 && <p className="muted">{t('settings.archiveEmpty')}</p>}
           {archived.map((counter) => (
             <div key={counter.id} className="archived">
-              <span className="dot" style={{ background: counter.color }} />
-              <span className="archived-name">{counter.name}</span>
-              <button type="button" className="button" onClick={() => void repo.updateCounter(counter.id, { archived: false })}>
-                {t('settings.restore')}
-              </button>
-              <button type="button" className="button danger" onClick={() => setPurge(counter)}>
-                {t('settings.purge')}
-              </button>
+              <p className="archived-name">
+                <span className="dot" style={{ background: counter.color }} />
+                {counter.name}
+              </p>
+              <div className="button-row">
+                <button
+                  type="button"
+                  className="button"
+                  aria-label={t('settings.restoreNamed', { name: counter.name })}
+                  onClick={() => void repo.updateCounter(counter.id, { archived: false })}
+                >
+                  {t('settings.restore')}
+                </button>
+                <button
+                  type="button"
+                  className="button danger"
+                  aria-label={t('settings.purgeNamed', { name: counter.name })}
+                  onClick={() => setPurge(counter)}
+                >
+                  {t('settings.purge')}
+                </button>
+              </div>
             </div>
           ))}
+        </section>
+
+        <section className="card">
+          <h2>{t('settings.preferences')}</h2>
+          <h3>{t('settings.language')}</h3>
+          <Segmented
+            label={t('settings.language')}
+            value={lang}
+            onChange={(value) => void repo.saveSettings({ lang: value })}
+            options={[
+              { value: 'de', label: 'Deutsch' },
+              { value: 'en', label: 'English' },
+            ]}
+          />
+          <h3>{t('settings.theme')}</h3>
+          <Segmented
+            label={t('settings.theme')}
+            value={settings.theme}
+            onChange={(theme) => void repo.saveSettings({ theme })}
+            options={(['system', 'light', 'dark'] as const).map((v) => ({ value: v, label: t(`theme.${v}`) }))}
+          />
+          <h3>{t('settings.view')}</h3>
+          <Segmented
+            label={t('settings.view')}
+            value={view}
+            onChange={setView}
+            options={(['normal', 'compact'] as const).map((v) => ({ value: v, label: t(`view.${v}`) }))}
+          />
+          <p className="muted">{t('view.hint')}</p>
+          <h3>{t('settings.sound')}</h3>
+          <Segmented
+            label={t('settings.sound')}
+            value={sound ? 'on' : 'off'}
+            onChange={(value) => {
+              setSound(value === 'on')
+              playClick()
+            }}
+            options={(['off', 'on'] as const).map((v) => ({ value: v, label: t(`sound.${v}`) }))}
+          />
+          <p className="muted">{t('sound.hint')}</p>
         </section>
 
         <section className="card">

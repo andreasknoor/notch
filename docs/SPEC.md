@@ -111,7 +111,7 @@ When connecting, the app asks whether the local data of the new device should be
 
 ### Key management
 - Every connected device can show the key again at any time.
-- The app recommends storing the key in a password manager and reminds you once.
+- The app recommends storing the key in a password manager and reminds you once, in the sync card of the settings (14 Dec 2026).
 - **Renew key:** a new account with the same data is created and the old one is deleted. All other devices have to be connected again. This is also the way to go when a device is lost.
 - **End sync:** the device is disconnected. The server data can optionally be deleted at the same time.
 - If the key is lost, the server cannot restore it. A device that is still connected or a JSON backup is enough, though.
@@ -190,7 +190,7 @@ Andreas also uses the Neon free tier for other projects, and the scarce resource
 3. **Edit / new counter**
 4. **Insights:** phone and desktop.
 5. **Report** (print view)
-6. **Settings:** language, theme, list view, manage categories, archive, sync and data (key, QR, connect, export/import).
+6. **Settings**, in this order (14 Dec 2026): sync, categories, archive, display and sound (language, theme, list view, click sound), data (export/import). The sync card shows the state, "Sync now" and "Connect another device" (key, QR, link); rhythm, account ID, recent syncs, renewing and ending sync are folded under "Details and management".
 7. **Legal notice and privacy policy** (8 Dec 2026), reached from the settings. Operator details are set at build time. The code is MIT licensed.
 
 ## 7. Open points

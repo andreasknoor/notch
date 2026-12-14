@@ -3,7 +3,7 @@ import { accountId, connectLink, parseKey } from '../domain/syncKey'
 import { useI18n } from '../i18n'
 import { disconnect, enableSync, renewKey } from '../sync/account'
 import { SyncFailure } from '../sync/api'
-import { runSync, type SyncState } from '../sync/engine'
+import { patchSyncState, runSync, type SyncState } from '../sync/engine'
 import { Sheet } from './components'
 import { ConnectSheet } from './ConnectSheet'
 import { navigate } from './hooks'
@@ -14,7 +14,7 @@ import type { Counter } from '../domain/types'
 const QrCode = lazy(() => import('./QrCode'))
 const Scanner = lazy(() => import('./Scanner'))
 
-type Props = { sync?: SyncState; pending: number; revealKey: boolean; log: SyncLogEntry[]; counters: Counter[] }
+type Props = { sync?: SyncState; pending: number; log: SyncLogEntry[]; counters: Counter[] }
 
 export function SyncCard({ sync, ...rest }: Props) {
   return (
@@ -31,6 +31,7 @@ function Disconnected() {
   const [key, setKey] = useState<string>()
   const [scanning, setScanning] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [connecting, setConnecting] = useState(false)
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -58,33 +59,37 @@ function Disconnected() {
         {t('legal.syncPrivacy')}
       </button>
 
-      <h3>{t('sync.connectTitle')}</h3>
-      <form className="form" onSubmit={submit}>
-        <label>
-          {t('sync.connectHint')}
-          <input
-            className="key-input"
-            placeholder="N-XXXX-XXXX-XXXX-XXXX"
-            autoCapitalize="characters"
-            autoComplete="off"
-            spellCheck={false}
-            value={input}
-            onChange={(e) => {
-              setInput(e.target.value)
-              setInvalid(false)
-            }}
-          />
-        </label>
-        {invalid && <p role="alert" className="error">{t('sync.invalidKey')}</p>}
-        <div className="button-row">
-          <button type="submit" className="button" disabled={!input.trim()}>
-            {t('sync.connect')}
-          </button>
-          <button type="button" className="button" onClick={() => setScanning(true)}>
-            {t('sync.scan')}
-          </button>
-        </div>
-      </form>
+      <button type="button" className="button" aria-expanded={connecting} onClick={() => setConnecting(!connecting)}>
+        {t('sync.connectTitle')}
+      </button>
+      {connecting && (
+        <form className="form" onSubmit={submit}>
+          <label>
+            {t('sync.connectHint')}
+            <input
+              className="key-input"
+              placeholder="N-XXXX-XXXX-XXXX-XXXX"
+              autoCapitalize="characters"
+              autoComplete="off"
+              spellCheck={false}
+              value={input}
+              onChange={(e) => {
+                setInput(e.target.value)
+                setInvalid(false)
+              }}
+            />
+          </label>
+          {invalid && <p role="alert" className="error">{t('sync.invalidKey')}</p>}
+          <div className="button-row">
+            <button type="submit" className="button" disabled={!input.trim()}>
+              {t('sync.connect')}
+            </button>
+            <button type="button" className="button" onClick={() => setScanning(true)}>
+              {t('sync.scan')}
+            </button>
+          </div>
+        </form>
+      )}
 
       {scanning && (
         <Sheet title={t('scan.title')} onClose={() => setScanning(false)}>
@@ -103,17 +108,18 @@ function Disconnected() {
   )
 }
 
-function Connected({ sync, pending, revealKey, log, counters }: Props & { sync: SyncState }) {
+function Connected({ sync, pending, log, counters }: Props & { sync: SyncState }) {
   const { t, instant } = useI18n()
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [copied, setCopied] = useState<'key' | 'link'>()
   const [message, setMessage] = useState('')
   const [sheet, setSheet] = useState<'renew' | 'end'>()
   const [deleteData, setDeleteData] = useState(false)
   const [failed, setFailed] = useState('')
   const gone = sync.error === 'gone'
   const link = connectLink(location.origin, sync.key)
-  const keyBox = useRef<HTMLDivElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
   const [account, setAccount] = useState('')
 
   useEffect(() => {
@@ -121,13 +127,11 @@ function Connected({ sync, pending, revealKey, log, counters }: Props & { sync: 
     void accountId(sync.key).then(setAccount, () => setAccount(''))
   }, [sync.key])
 
-  // asked for by the reminder, which may be clicked while this screen is already open
   useEffect(() => {
-    if (!revealKey) return
-    setShow(true)
-    navigate('settings', true)
-    requestAnimationFrame(() => keyBox.current?.scrollIntoView({ block: 'center' }))
-  }, [revealKey])
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(undefined), 2000)
+    return () => clearTimeout(timer)
+  }, [copied])
 
   // every opening starts fresh: deleting the server data must be chosen each time
   const closeSheet = () => {
@@ -145,6 +149,8 @@ function Connected({ sync, pending, revealKey, log, counters }: Props & { sync: 
       await action()
       setMessage(success)
       closeSheet()
+      // the outcome is at the top of the card, the button that asked for it further down
+      if (success) requestAnimationFrame(() => heading.current?.focus())
     } catch (error) {
       if (!(error instanceof SyncFailure)) throw error
       // In a sheet the action did not happen: say so there, not that it will be caught up.
@@ -158,67 +164,31 @@ function Connected({ sync, pending, revealKey, log, counters }: Props & { sync: 
     }
   }
 
-  const copy = (text: string) =>
-    void navigator.clipboard.writeText(text).then(
-      () => setMessage(t('sync.copied')),
-      () => setShow(true),
+  // if the clipboard is refused, the key on screen can still be selected
+  const copy = (what: 'key' | 'link') =>
+    void navigator.clipboard.writeText(what === 'key' ? sync.key : link).then(
+      () => setCopied(what),
+      () => undefined,
     )
+  const copyLabel = (what: 'key' | 'link', label: 'sync.copy' | 'sync.copyLink') => (
+    <button type="button" className="button" onClick={() => copy(what)}>
+      {copied === what ? `✓ ${t('sync.copied')}` : t(label)}
+    </button>
+  )
 
-  return (
-    <>
-      <h2 id="sync-title">{t('sync.on')}</h2>
-      <div role="status" className="sync-status">
-        <p className="muted">{sync.lastSyncAt ? t('sync.last', { time: instant(sync.lastSyncAt) }) : t('sync.never')}</p>
-        {pending > 0 && <p className="muted">{t('sync.pending', { count: pending })}</p>}
-        {sync.error && (
-          <p className="error">
-            {sync.error === 'offline' && sync.lastAttemptAt
-              ? t('sync.error.offlineAt', { time: instant(sync.lastAttemptAt) })
-              : t(`sync.error.${sync.error}`)}
-          </p>
+  const management = (
+    <details className="more">
+      <summary>{t('sync.details')}</summary>
+      <div>
+        {!gone && <p className="muted">{t('sync.rhythm')}</p>}
+        {account && (
+          <div>
+            <p className="muted">{t('sync.accountId', { id: account })}</p>
+            <p className="muted">{t('sync.accountHint')}</p>
+          </div>
         )}
-        {message && <p>{message}</p>}
-      </div>
-      {account && <p className="muted">{t('sync.accountId', { id: account })}</p>}
-      <SyncLog log={log} counters={counters} />
-
-      {gone ? (
-        <button type="button" className="button primary" onClick={() => void perform(() => disconnect(false))}>
-          {t('sync.reconnect')}
-        </button>
-      ) : (
-        <>
-          <button type="button" className="button primary" disabled={busy} onClick={() => void perform(() => runSync('push'))}>
-            {busy ? t('sync.busy') : t('sync.now')}
-          </button>
-          <p className="muted">{t('sync.rhythm')}</p>
-
-          <button type="button" className="button" aria-expanded={show} onClick={() => setShow(!show)}>
-            {show ? t('sync.hideKey') : t('sync.showKey')}
-          </button>
-          {show && (
-            <div className="key-box" ref={keyBox}>
-              <p className="muted">{t('sync.keyText')}</p>
-              <p className="key">{sync.key}</p>
-              <Suspense>
-                <QrCode text={link} label={t('sync.qr')} />
-              </Suspense>
-              <div className="button-row">
-                <button type="button" className="button" onClick={() => copy(sync.key)}>
-                  {t('sync.copy')}
-                </button>
-                {'share' in navigator ? (
-                  <button type="button" className="button" onClick={() => void navigator.share({ url: link }).catch(() => undefined)}>
-                    {t('sync.shareLink')}
-                  </button>
-                ) : (
-                  <button type="button" className="button" onClick={() => copy(link)}>
-                    {t('sync.copyLink')}
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
+        <SyncLog log={log} counters={counters} />
+        {!gone && (
           <div className="button-row">
             <button type="button" className="button" disabled={busy} onClick={() => setSheet('renew')}>
               {t('sync.renew')}
@@ -227,8 +197,79 @@ function Connected({ sync, pending, revealKey, log, counters }: Props & { sync: 
               {t('sync.end')}
             </button>
           </div>
+        )}
+      </div>
+    </details>
+  )
+
+  return (
+    <>
+      <h2 id="sync-title" ref={heading} tabIndex={-1}>
+        {t('sync.on')}
+      </h2>
+      <div className="sync-line">
+        <div role="status" className="sync-status">
+          <p className="muted">{sync.lastSyncAt ? t('sync.last', { time: instant(sync.lastSyncAt) }) : t('sync.never')}</p>
+          {pending > 0 && <p className="muted">{t('sync.pending', { count: pending })}</p>}
+          {sync.error && (
+            <p className="error">
+              {sync.error === 'offline' && sync.lastAttemptAt
+                ? t('sync.error.offlineAt', { time: instant(sync.lastAttemptAt) })
+                : t(`sync.error.${sync.error}`)}
+            </p>
+          )}
+          {message && <p>{message}</p>}
+        </div>
+        {!gone && (
+          <button type="button" className="button" disabled={busy} onClick={() => void perform(() => runSync('push'))}>
+            {busy ? t('sync.busy') : t('sync.now')}
+          </button>
+        )}
+      </div>
+
+      {gone ? (
+        <button type="button" className="button primary" onClick={() => void perform(() => disconnect(false))}>
+          {t('sync.reconnect')}
+        </button>
+      ) : (
+        <>
+          {/* once, after turning sync on or renewing the key */}
+          {sync.keySaved === false && sync.lastSyncAt && (
+            <div className="notice">
+              <p>{t('reminder.text')}</p>
+              <button type="button" className="button" onClick={() => void patchSyncState({ keySaved: true })}>
+                {t('reminder.done')}
+              </button>
+            </div>
+          )}
+          <button type="button" className="button primary" aria-expanded={show} onClick={() => setShow(!show)}>
+            {show ? t('sync.hideKey') : t('sync.connectDevice')}
+          </button>
+          {show && (
+            <div className="key-box">
+              <p className="muted">{t('sync.keyText')}</p>
+              <p className="key">{sync.key}</p>
+              <Suspense>
+                <QrCode text={link} label={t('sync.qr')} />
+              </Suspense>
+              <div className="button-row">
+                {copyLabel('key', 'sync.copy')}
+                {'share' in navigator ? (
+                  <button type="button" className="button" onClick={() => void navigator.share({ url: link }).catch(() => undefined)}>
+                    {t('sync.shareLink')}
+                  </button>
+                ) : (
+                  copyLabel('link', 'sync.copyLink')
+                )}
+              </div>
+              <p className="sr-only" role="status">
+                {copied ? t('sync.copied') : ''}
+              </p>
+            </div>
+          )}
         </>
       )}
+      {management}
 
       {sheet === 'renew' && (
         <Sheet title={t('sync.renew')} onClose={closeSheet}>
