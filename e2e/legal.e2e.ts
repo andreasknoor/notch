@@ -4,7 +4,6 @@ import { expectAccessible, go, open } from './helpers'
 test('reaches the legal notice and the privacy policy from the settings', async ({ page }) => {
   await open(page)
   await go(page, 'Settings')
-  await page.getByRole('tab', { name: 'App' }).click()
   await page.getByRole('button', { name: 'Legal notice' }).click()
   await expect(page.getByText('Example Street 1')).toBeVisible()
   await expect(page.getByRole('link', { name: 'jane@example.com' })).toBeVisible()
@@ -48,4 +47,50 @@ test('runs under the production security headers without violating them', async 
   await page.evaluate(() => (location.hash = '#/settings'))
   await page.getByRole('heading', { name: 'Settings' }).waitFor()
   expect(violations).toEqual([])
+})
+
+test('links to both pages at the end of every page', async ({ page }) => {
+  await open(page)
+  const links = page.getByRole('navigation', { name: 'Legal' })
+  for (const where of ['/#/', '/#/new', '/#/stats', '/#/settings', '/#/settings/app', '/#/imprint']) {
+    await page.evaluate((hash) => (location.hash = hash), where.slice(1))
+    await links.scrollIntoViewIfNeeded()
+    await expect(links.getByRole('button')).toHaveText(['Legal notice', 'Privacy'])
+    await expect(links.getByRole('button').first()).toBeInViewport()
+  }
+  // the detail view is reached through the list
+  await page.evaluate(() => (location.hash = '#/new'))
+  await page.getByLabel('Name', { exact: true }).fill('Calls')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('button', { name: 'Details for Calls' }).click()
+  await links.scrollIntoViewIfNeeded()
+  await expect(links.getByRole('button').first()).toBeInViewport()
+  // a short page ends with them at the bottom of the window
+  await page.evaluate(() => (location.hash = '#/settings/app'))
+  const box = (await links.boundingBox())!
+  const view = page.viewportSize()!
+  expect(box.y + box.height).toBeGreaterThan(view.height * 0.6)
+  await page.getByRole('button', { name: 'Privacy' }).click()
+  await expect(page.getByRole('heading', { name: 'Your rights' })).toBeVisible()
+})
+
+test('the legal pages start at the left like every other page', async ({ page }) => {
+  await open(page, '/#/privacy')
+  const heading = (await page.getByRole('heading', { level: 1 }).boundingBox())!
+  const card = (await page.locator('main section').first().boundingBox())!
+  // after the back button, not pushed towards the middle
+  expect(heading.x - card.x).toBeLessThan(90)
+})
+
+test('pages keep their width inside the frame that carries the footer', async ({ page }, info) => {
+  await open(page, '/#/settings/app')
+  const main = (await page.locator('main').boundingBox())!
+  const width = page.viewportSize()!.width
+  // a phone fills the window up to its margin; a wide window centres a column of at most 760 px
+  if (width < 700) expect(main.width).toBeGreaterThan(width - 2)
+  else {
+    expect(main.width).toBeGreaterThan(700)
+    expect(Math.abs(main.x * 2 + main.width - width)).toBeLessThan(2)
+  }
+  info.annotations.push({ type: 'width', description: String(main.width) })
 })

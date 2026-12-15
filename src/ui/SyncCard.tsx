@@ -117,6 +117,7 @@ function Connected({ sync, pending, log, counters }: Props & { sync: SyncState }
   const [sheet, setSheet] = useState<'renew' | 'end'>()
   const [deleteData, setDeleteData] = useState(false)
   const [failed, setFailed] = useState('')
+  const [announced, setAnnounced] = useState(0)
   const gone = sync.error === 'gone'
   const link = connectLink(location.origin, sync.key)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -126,6 +127,11 @@ function Connected({ sync, pending, log, counters }: Props & { sync: SyncState }
     // not available on plain http over the network; then there is just no ID
     void accountId(sync.key).then(setAccount, () => setAccount(''))
   }, [sync.key])
+
+  // once the sheet is gone: it keeps the rest of the page from taking the focus
+  useEffect(() => {
+    if (announced) heading.current?.focus()
+  }, [announced])
 
   useEffect(() => {
     if (!copied) return
@@ -150,7 +156,7 @@ function Connected({ sync, pending, log, counters }: Props & { sync: SyncState }
       setMessage(success)
       closeSheet()
       // the outcome is at the top of the card, the button that asked for it further down
-      if (success) requestAnimationFrame(() => heading.current?.focus())
+      if (success) setAnnounced((n) => n + 1)
     } catch (error) {
       if (!(error instanceof SyncFailure)) throw error
       // In a sheet the action did not happen: say so there, not that it will be caught up.

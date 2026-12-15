@@ -19,6 +19,7 @@ import { CounterForm } from './CounterForm'
 import { CounterList } from './CounterList'
 import { useMediaQuery, useRoute, useToday } from './hooks'
 import { InsightsScreen } from './InsightsScreen'
+import { LegalFooter } from './LegalFooter'
 import { LegalScreen } from './LegalScreen'
 import { ReportScreen } from './ReportScreen'
 import { SettingsScreen } from './SettingsScreen'
@@ -128,8 +129,11 @@ export function App({ linkKey }: { linkKey: string | null }) {
   return (
     <I18nContext.Provider value={i18n}>
       <CountContext.Provider value={count}>
-        <AppBar current={section} hideTabsOnPhone={fullscreen} />
-        <Suspense>{screen}</Suspense>
+        <div className="app">
+          <AppBar current={section} hideTabsOnPhone={fullscreen} />
+          <Suspense>{screen}</Suspense>
+          <LegalFooter />
+        </div>
         <Banners />
         {connectKey && <ConnectSheet syncKey={connectKey} sync={data.sync} fromLink onClose={() => setConnectKey(null)} />}
       </CountContext.Provider>

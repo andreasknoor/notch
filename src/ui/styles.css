@@ -67,7 +67,7 @@ button:disabled { cursor: default; opacity: 0.45; }
 .screen {
   max-width: 560px;
   margin: 0 auto;
-  padding: 16px 12px calc(env(safe-area-inset-bottom) + 96px + var(--banner, 0px));
+  padding: 16px 12px 16px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -173,7 +173,7 @@ button:disabled { cursor: default; opacity: 0.45; }
 .counter-step { font-size: 12px; font-weight: 700; line-height: 1.5; padding: 2px 8px; border-radius: 999px; background: rgba(0, 0, 0, 0.22); }
 /* focus and scrolling must not end up below the sticky bars */
 .counter-tap { scroll-margin: calc(var(--appbar) + 68px) 0 150px; }
-.screen.with-snack { padding-bottom: calc(env(safe-area-inset-bottom) + 150px + var(--banner, 0px)); }
+.screen.with-snack { padding-bottom: 90px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .snack {
@@ -220,7 +220,7 @@ button:disabled { cursor: default; opacity: 0.45; }
 .bar span { display: block; height: 4px; background: #fff; }
 
 /* Detail: darkened (not lightened) surfaces keep white text at AA contrast. */
-.detail { min-height: calc(100dvh - var(--appbar)); padding: 0 16px calc(env(safe-area-inset-bottom) + 16px + var(--banner, 0px)); }
+.detail { min-height: calc(100dvh - var(--appbar)); padding: 0 16px 16px; }
 .detail-inner { max-width: 528px; margin: 0 auto; display: flex; flex-direction: column; }
 .detail :focus-visible { outline-color: #fff; }
 .detail-head { display: flex; align-items: center; gap: 8px; padding: 16px 0 8px; }
@@ -495,11 +495,11 @@ tbody th .dot { display: inline-block; width: 8px; height: 8px; border-radius: 4
 .pref { display: flex; flex-direction: column; gap: 6px; padding-top: 12px; border-top: 1px solid var(--faint); }
 .pref h3 { margin: 0; }
 .pref:first-of-type { padding-top: 0; border-top: 0; }
-.legal { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.legal .hint { text-align: center; }
+.hint.version { text-align: center; }
 
 /* Tablet and up: top navigation, counter tiles */
 @media screen and (min-width: 700px) {
+  .legal-footer, .app:has(.nav.hide-on-phone) .legal-footer { padding-bottom: calc(24px + var(--banner, 0px)); }
   .appbar { gap: 16px; padding-inline: 24px; }
   .brand { margin-right: 8px; }
   .nav { position: static; flex: 1; justify-content: flex-start; border-top: 0; padding: 0; }
@@ -507,7 +507,7 @@ tbody th .dot { display: inline-block; width: 8px; height: 8px; border-radius: 4
   .nav button[aria-current='page'] { background: var(--faint); }
   .nav-new { display: inline-flex; align-items: center; gap: 8px; }
   .phone-only { display: none; }
-  .screen { padding: 24px 24px calc(40px + var(--banner, 0px)); }
+  .screen { padding: 24px 24px 24px; }
   .screen.full { max-width: 1680px; width: 100%; gap: 20px; }
   .screen.report { max-width: 880px; }
   .segmented { align-self: flex-start; }
@@ -573,7 +573,7 @@ tbody th .dot { display: inline-block; width: 8px; height: 8px; border-radius: 4
     --bg: #fff; --surface: #fff; --text: #15171a; --muted: #4a505a; --faint: #d0d4da;
     color-scheme: light;
   }
-  .appbar, .no-print, .banner { display: none !important; }
+  .appbar, .no-print, .banner, .legal-footer { display: none !important; }
   .screen { max-width: none; padding: 0; }
   .paper { padding: 0; border-radius: 0; }
   .scroll { overflow: visible; }
@@ -591,4 +591,9 @@ tbody th .dot { display: inline-block; width: 8px; height: 8px; border-radius: 4
 .legal address { display: flex; flex-direction: column; font-style: normal; line-height: 1.5; }
 .legal a { color: inherit; min-height: 44px; display: inline-flex; align-items: center; overflow-wrap: anywhere; }
 .legal-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+/* the page fills the window, so the footer is at the bottom even on a short page */
+.app { min-height: 100dvh; display: flex; flex-direction: column; }
+.app > main, .app > .split, .app > .detail { flex: 1 0 auto; width: 100%; }
+.legal-footer { padding: 8px 12px calc(env(safe-area-inset-bottom) + 80px + var(--banner, 0px)); }
+.app:has(.nav.hide-on-phone) .legal-footer { padding-bottom: calc(env(safe-area-inset-bottom) + 12px + var(--banner, 0px)); }
 .text-button { min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }

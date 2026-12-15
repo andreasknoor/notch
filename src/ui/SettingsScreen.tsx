@@ -205,16 +205,7 @@ export function SettingsScreen({ data, settings, sync, pending, log, tab: asked 
               </div>
             </section>
             {DemoCard && <DemoCard loaded={data.counters.some((c) => c.id.startsWith('demo-'))} />}
-            <div className="legal">
-              <nav className="legal-links" aria-label={t('legal.links')}>
-                {(['imprint', 'privacy'] as const).map((page) => (
-                  <button key={page} type="button" className="text-button" onClick={() => navigate(page)}>
-                    {t(`legal.${page}`)}
-                  </button>
-                ))}
-              </nav>
-              <p className="hint">{t('settings.version', { version: VERSION })}</p>
-            </div>
+            <p className="hint version">{t('settings.version', { version: VERSION })}</p>
           </>
         )}
       </div>
