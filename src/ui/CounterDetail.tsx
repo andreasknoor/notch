@@ -31,6 +31,8 @@ export function CounterDetail({ counter, events, totals, today, period, onPeriod
   const outside = added && !inView(added.day, period, today) ? added : undefined
   const [sheet, setSheet] = useState<{ event?: CountEvent }>()
   const [limit, setLimit] = useState(PAGE)
+  /** note for the next count: used by +1 and then cleared */
+  const [note, setNote] = useState('')
   const [confirmReset, setConfirmReset] = useState(false)
   const justReset = resetTo === counter.id
   useEffect(
@@ -140,13 +142,21 @@ export function CounterDetail({ counter, events, totals, today, period, onPeriod
           aria-label={t('detail.add', { step: counter.step })}
           onClick={() => {
             if (reachesGoal(goal, counter.step)) sweep.run()
-            count(counter)
+            count(counter, note)
+            setNote('')
           }}
         >
           +{num(counter.step)}
         </button>
 
-        {last && <NoteForm key={last.id} event={last} />}
+        <input
+          className="note-input"
+          aria-label={t('detail.note')}
+          placeholder={t('detail.notePlaceholder')}
+          maxLength={500}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
 
         <section className="history">
           <h2>{t('detail.recent')}</h2>
@@ -202,31 +212,5 @@ export function CounterDetail({ counter, events, totals, today, period, onPeriod
         />
       )}
     </Root>
-  )
-}
-
-function NoteForm({ event }: { event: CountEvent }) {
-  const { t } = useI18n()
-  const [note, setNote] = useState(event.note ?? '')
-  const unchanged = note.trim() === (event.note ?? '')
-  return (
-    <form
-      className="note-form"
-      onSubmit={(e) => {
-        e.preventDefault()
-        void repo.updateEvent(event.id, { note })
-      }}
-    >
-      <input
-        aria-label={t('detail.note')}
-        placeholder={t('detail.note')}
-        maxLength={500}
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
-      />
-      <button type="submit" className="button primary" disabled={unchanged}>
-        {t('common.save')}
-      </button>
-    </form>
   )
 }

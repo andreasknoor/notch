@@ -247,9 +247,7 @@ button:disabled { cursor: default; opacity: 0.45; }
   -webkit-user-select: none;
 }
 .big-plus:active { transform: scale(0.97); }
-.note-form { display: flex; gap: 8px; margin-top: 20px; }
-.note-form input { flex: 1; min-width: 0; height: 44px; border: 0; border-radius: 12px; padding: 0 12px; font-size: 16px; background: #fff; color: #15171a; }
-.note-form .button { background: #15171a; border-color: #15171a; color: #fff; }
+.note-input { display: block; width: 100%; box-sizing: border-box; margin-top: 20px; height: 44px; border: 0; border-radius: 12px; padding: 0 12px; font-size: 16px; background: #fff; color: #15171a; }
 .sync-log { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 8px; }
 .sync-log h3 { font-size: 15px; }
 .sync-log-entry { display: flex; flex-direction: column; gap: 2px; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }

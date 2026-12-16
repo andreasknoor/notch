@@ -69,7 +69,7 @@ type Settings = { lang: 'de' | 'en'; theme: 'system' | 'light' | 'dark'; weekSta
 - A reached goal replaces the progress bar with a check mark, in list and detail. The tap that reaches it sends one sweep of light across. Nothing is stored for this, and reduced motion leaves out sweep and drawing (14 Dec 2026).
 - After a tap on the list a bar offers undo for 6 seconds. Further taps on the same counter add up in it; each undo takes back one tap, the last one (14 Dec 2026).
 - The period switch stays in view while the list scrolls. A step above 1 is shown on the counter, and the compact list names the goal's period (14 Dec 2026).
-- Detail: large number, +1, −1, undo, backdate, note for the last count, recent counts, progress towards the goal.
+- Detail: large number, +1, −1, undo, backdate, an optional note for the next count (the field starts empty, +1 stores its text with the new count and clears it; an existing count's note is edited from the history, 16 Dec 2026), recent counts, progress towards the goal.
 - Create counters, edit them (name, description, colour, category, step, goal), sort (drag and drop), archive, delete permanently from the archive.
 - Sorting works within a category, by handle or (for keyboard and VoiceOver) by arrow buttons; the category is changed in the counter itself.
 - Categories are sorted the same way in the settings (14 Dec 2026). Their order applies to the list, the insights and the reports, and is synced.

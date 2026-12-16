@@ -24,6 +24,18 @@ test('counts, undoes, backdates and keeps it all after a reload', async ({ page 
   await expect(page.getByText('added later').first()).toBeVisible()
 })
 
+test('+1 in the detail view stores the typed note and clears the field', async ({ page }) => {
+  await open(page)
+  await addCounter(page, 'Calls')
+  await page.getByRole('button', { name: 'Details for Calls' }).click()
+  const field = page.getByLabel('Note for next count')
+  await expect(field).toHaveValue('')
+  await field.fill('very friendly')
+  await page.locator('.big-plus').click()
+  await expect(page.getByText('very friendly').first()).toBeVisible()
+  await expect(field).toHaveValue('')
+})
+
 test('logo leads back to the counters', async ({ page }) => {
   await open(page, '/#/settings')
   await page.getByRole('button', { name: 'Notch: go to start page' }).click()

@@ -133,10 +133,10 @@ async function insertEvent(counterId: string, delta: number, date: Date, note?: 
 }
 
 /** One tap: +step, now. */
-export const count = (counterId: string, id?: string) =>
+export const count = (counterId: string, id?: string, note?: string) =>
   write(async () => {
     const counter = await db.counters.get(counterId)
-    if (counter) await insertEvent(counterId, counter.step, new Date(), undefined, id)
+    if (counter) await insertEvent(counterId, counter.step, new Date(), note?.trim() || undefined, id)
   })
 
 export const backdate = (counterId: string, date: Date, delta: number, note?: string) =>

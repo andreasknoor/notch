@@ -53,6 +53,15 @@ describe('repository', () => {
     expect(event!.note).toBeUndefined()
   })
 
+  it('stores a trimmed note with a count, and none when it is blank', async () => {
+    const id = await newCounter()
+    await repo.count(id, undefined, '  great call  ')
+    await repo.count(id, undefined, '   ')
+    const notes = (await db.events.toArray()).map((e) => e.note)
+    expect(notes).toContain('great call')
+    expect(notes.filter((n) => n === undefined)).toHaveLength(1)
+  })
+
   it('moves counters to "no category" when their category is deleted', async () => {
     const categoryId = await repo.createCategory('Work')
     const id = await newCounter(1, categoryId)

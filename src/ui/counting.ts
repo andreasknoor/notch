@@ -8,8 +8,8 @@ import { toLocalIso } from '../domain/time'
 import type { Counter, CountEvent } from '../domain/types'
 import { playClick } from './sound'
 
-/** Counts one step and returns the id of the new record, so that this very tap can be undone. */
-export const CountContext = createContext<(counter: Counter) => string>(() => '')
+/** Counts one step (with an optional note) and returns the id of the new record, so that this very tap can be undone. */
+export const CountContext = createContext<(counter: Counter, note?: string) => string>(() => '')
 
 export const useCount = () => useContext(CountContext)
 
@@ -26,12 +26,12 @@ export function useCounting(stored: CountEvent[] | undefined) {
     })
   }, [stored])
 
-  const count = (counter: Counter) => {
+  const count = (counter: Counter, note?: string) => {
     playClick()
     const id = crypto.randomUUID()
-    const tap = { id, counterId: counter.id, delta: counter.step, at: toLocalIso(new Date()), createdAt: '', updatedAt: '' }
+    const tap = { id, counterId: counter.id, delta: counter.step, at: toLocalIso(new Date()), note: note?.trim() || undefined, createdAt: '', updatedAt: '' }
     setTaps((current) => [...current, tap])
-    void repo.count(counter.id, id).catch((error: unknown) => {
+    void repo.count(counter.id, id, note).catch((error: unknown) => {
       // not stored: take the number back, and let the error banner report it
       setTaps((current) => current.filter((t) => t.id !== id))
       throw error
